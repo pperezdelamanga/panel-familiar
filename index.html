@@ -489,7 +489,7 @@ function cargarCalendario(manual) {
   var url = c.url + (c.url.indexOf('?') < 0 ? '?' : '&') + 'token=' + encodeURIComponent(c.token || '') + '&dias=9';
   fetch(url).then(function (r) { return r.json(); }).then(function (j) {
     if (j.error) throw new Error(j.error === 'token' ? 'la clave (token) no coincide' : j.error);
-    CAL = { eventos: j.eventos || [], calendarios: j.calendarios || [], t: Date.now() };
+    CAL = { eventos: j.eventos || [], calendarios: j.calendarios || [], t: Date.now(), error: (j.errores || []).join(' · ') || undefined };
     lsGuardar('panel-familiar:cal', CAL); if (manual) toast('📅 Calendario actualizado: ' + CAL.eventos.length + ' eventos'); pedirRender();
   }).catch(function (e) { CAL.error = e.message; if (manual) toast('📅 No se pudo leer el calendario: ' + e.message); pedirRender(); });
 }
@@ -729,7 +729,7 @@ V.acceso = function () {
 
 V.inicio = function () {
   var h = hoy(), ev = eventosDe(h), man = eventosDe(sumarDias(h, 1)), m = menuDe(h), ms = metaSemana(), c = cfg().calendario || {};
-  var agenda = !c.url ? '<p class="vacío">Conecta los calendarios de Google en 👪 Padres → Conexiones.</p>' :
+  var agenda = !c.url ? '<p class="vacío">Conecta vuestros calendarios en 👪 Padres → Conexiones.</p>' :
     (ev.length ? ev.map(function (e) { return htmlEvento(e, h); }).join('') : '<p class="vacío">Nada en el calendario hoy 🙌</p>') +
     (man.length ? '<div class="momento" style="margin-top:14px">Mañana</div>' + man.slice(0, 4).map(function (e) { return htmlEvento(e, sumarDias(h, 1)); }).join('') + (man.length > 4 ? '<p class="muted peq">y ' + (man.length - 4) + ' más…</p>' : '') : '') +
     (CAL.error ? '<p class="peq" style="color:var(--bad)">⚠ ' + esc(CAL.error) + '</p>' : '');
@@ -1042,7 +1042,7 @@ function padresConexiones() {
     '<p class="muted peq">Entra con la cuenta con la que creaste la familia en Misión Saber. Basta con conectarlo en un dispositivo que esté encendido a menudo (la tablet). ' +
     ninosIds().map(function (n) { var x = (S.saberCache || {})[n]; return esc(ninos()[n].nombre) + ': ' + (x && x.t ? 'última lectura ' + fechaBonita(fechaISO(new Date(x.t)), true) + ' ' + horaDe(x.t) : 'sin datos'); }).join(' · ') + '</p>';
   html += '<div class="campo"><span>Contar la XP de Misión Saber a partir del día</span><input type="date" value="' + esc(s.desde || '') + '" style="width:180px" onchange="escribir(\'config/saber/desde\',this.value||null)"></div></div>';
-  html += '<div class="card"><h3>📅 Calendarios de Google</h3><p class="muted peq" style="margin-top:0">Pega la dirección de la aplicación web de Apps Script y la clave que pusiste en el script (README, paso 3).</p>' +
+  html += '<div class="card"><h3>📅 Calendarios (iCloud o Google)</h3><p class="muted peq" style="margin-top:0">Pega la dirección de la aplicación web de Apps Script y la clave que pusiste en el script (README, paso 3).</p>' +
     '<label>Dirección (https://script.google.com/macros/s/…/exec)<input id="calUrl" value="' + esc(c.url || '') + '"></label><label>Clave (TOKEN)<input id="calTok" value="' + esc(c.token || '') + '"></label>' +
     '<div class="row fin"><button class="btn" onclick="escribir(\'config/calendario\',{url:$(\'#calUrl\').value.trim(),token:$(\'#calTok\').value.trim()});setTimeout(function(){cargarCalendario(true)},300)">Guardar y probar</button></div>' +
     (CAL.calendarios && CAL.calendarios.length ? '<p class="peq">Calendarios: ' + CAL.calendarios.map(function (k) { return '<span class="tag" style="background:' + esc(k.col) + ';color:#fff">' + esc(k.n) + '</span>'; }).join(' ') + '</p>' : '') + '</div>';

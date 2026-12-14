@@ -43,17 +43,20 @@ Dirección: `https://pperezdelamanga.github.io/panel-familiar/`
 2. Firebase → Realtime Database → Datos → **+** en la raíz: clave `permitidos`, y dentro `TU_UID: true`.
 3. Repite con Rubén y con el usuario de email de la tablet, si lo usas. Recarga: el panel crea solo las tareas y recompensas iniciales.
 
-### 4. Calendarios de Google (solo lectura)
-1. [script.google.com](https://script.google.com) → Nuevo proyecto → pega `apps-script/Calendario.gs`.
-2. Cambia `TOKEN` por una clave larga inventada. Si quieres solo algunos calendarios, pon sus ID en `CALENDARIOS`
-   (Google Calendar → configuración del calendario → «Integrar el calendario» → ID).
-3. Ejecuta `probar` una vez y acepta el permiso de lectura del calendario.
-4. **Implementar → Nueva implementación → Aplicación web** · Ejecutar como: **Yo** · Acceso: **Cualquier usuario**.
-5. En el panel: Padres → Conexiones → pega la URL `…/exec` y la clave → **Guardar y probar**.
+### 4. Calendarios (iCloud)
+1. **En el iPhone**, para cada calendario familiar: app Calendario → **Calendarios** → ⓘ junto al calendario →
+   activa **Calendario público** → **Compartir enlace** → Copiar. (Si el calendario es de Rubén, lo hace él.)
+2. [script.google.com](https://script.google.com) → Nuevo proyecto → pega `apps-script/Calendario.gs`.
+3. Pon la clave en `TOKEN` y los enlaces en `ICALES` (`webcal://…`, con un nombre y un color para cada uno).
+   ⚙️ Configuración del proyecto → Zona horaria **Madrid**.
+4. Ejecuta `probar` una vez, acepta los permisos y mira en el registro que salen vuestros eventos.
+5. **Implementar → Nueva implementación → Aplicación web** · Ejecutar como: **Yo** · Acceso: **Cualquier usuario**.
+6. En el panel: Padres → Conexiones → pega la URL `…/exec` y la clave → **Guardar y probar**.
 
-> El script solo lee y exige la clave. Aun así, cualquiera que tenga la URL y la clave puede ver los títulos de los eventos,
-> así que no la compartas. Si alguna vez se filtra, cambia el `TOKEN` y vuelve a implementar.
-> Si cambias el código del script, usa **Gestionar implementaciones → Editar → Nueva versión** para que la URL siga siendo la misma.
+> Un calendario de iCloud público lo puede ver quien tenga el enlace. El enlace es largo y aleatorio y solo lo usa
+> el script, pero no lo compartas. Si quieres invalidarlo, desactiva y vuelve a activar «Calendario público» y cambia el enlace en el script.
+> Los cambios en el iPhone aparecen en la tablet en unos 5–15 minutos. Si cambias el script: **Gestionar implementaciones → Editar → Nueva versión**
+> (así la URL no cambia).
 
 ### 5. Conectar Misión Saber
 En la tablet: Padres → Conexiones → **Conectar con Google** con la cuenta con la que creaste la familia en Misión Saber.
