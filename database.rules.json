@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "hogar": {
+      ".read": "auth != null && root.child('permitidos').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('permitidos').child(auth.uid).val() === true"
+    },
+    "permitidos": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}
