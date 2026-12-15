@@ -2,8 +2,8 @@
 // Rutas relativas («./»): funciona igual dentro de /panel-familiar/ en GitHub Pages
 // (evita el fallo de base-path que tuvo tareas-verano en iOS).
 // No toca nada de otros dominios (Firebase, Google, Apps Script).
-var VERSION = 'panel-familiar-v1';
-var BASICOS = ['./', './index.html', './config.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+var VERSION = 'panel-familiar-v2';
+var BASICOS = ['./', './index.html', './config.js', './twemoji.min.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(BASICOS); }).then(function () { return self.skipWaiting(); }));

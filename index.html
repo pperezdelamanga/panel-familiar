@@ -202,6 +202,7 @@ table.hist td,table.hist th{padding:7px 8px;border-bottom:1px solid var(--line);
 .sacude{-webkit-animation:sacude .35s;animation:sacude .35s}
 @-webkit-keyframes sacude{25%{-webkit-transform:translateX(-10px)}75%{-webkit-transform:translateX(10px)}}
 @keyframes sacude{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+img.emoji{height:1em;width:1em;margin:0 .05em 0 .1em;vertical-align:-.12em}
 #toasts{position:fixed;left:0;right:0;bottom:24px;z-index:70;text-align:center;pointer-events:none}
 .toast{display:inline-block;background:var(--ink);color:#fff;border-radius:16px;padding:13px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);margin-top:8px;max-width:90%}
 .confeti{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:65;overflow:hidden}
@@ -279,7 +280,7 @@ function idDeTexto(t) { return String(t).toLowerCase().normalize('NFD').replace(
 function lsLeer(k, def) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
 function lsGuardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 
-function toast(t) { var d = document.createElement('div'); d.innerHTML = '<span class="toast">' + esc(t) + '</span>'; $('#toasts').appendChild(d); setTimeout(function () { d.remove(); }, 3000); }
+function toast(t) { var d = document.createElement('div'); d.innerHTML = '<span class="toast">' + esc(t) + '</span>'; $('#toasts').appendChild(d); emojis(d); setTimeout(function () { d.remove(); }, 3000); }
 function confeti(lista) {
   var c = document.createElement('div'); c.className = 'confeti'; var em = lista || ['🎉', '⭐', '✨', '🎊', '🧡', '💚'];
   for (var i = 0; i < 30; i++) { var s = document.createElement('span'); s.textContent = em[i % em.length]; s.style.left = (Math.random() * 100) + '%'; s.style.animationDelay = (Math.random() * 0.6) + 's'; s.style.webkitAnimationDelay = s.style.animationDelay; c.appendChild(s); }
@@ -704,7 +705,7 @@ function darBono() {
 
 /* ---------------- modal ---------------- */
 var MODAL_ABIERTO = false, CONF_CB = null;
-function abrirModal(html) { MODAL_ABIERTO = true; var m = $('#modal'); m.innerHTML = '<div class="caja" id="modalCaja">' + html + '</div>'; m.className = 'modal'; }
+function abrirModal(html) { MODAL_ABIERTO = true; var m = $('#modal'); m.innerHTML = '<div class="caja" id="modalCaja">' + html + '</div>'; m.className = 'modal'; emojis(m); }
 function cerrarModal() { MODAL_ABIERTO = false; var m = $('#modal'); m.className = 'modal oculto'; m.innerHTML = ''; render(); }
 function confirmar(html, cb, si) {
   CONF_CB = cb;
@@ -1065,6 +1066,13 @@ function exportar() {
 }
 function noEncontrado() { return '<div class="card">No he encontrado esa página. <a href="#/">Volver al inicio</a></div>'; }
 
+/* =================== emojis en Android antiguo ===================
+   Android 4.4 no tiene los emojis posteriores a 2014 (🦊, 🍽️, 🛒, 🤝…): ahí se dibujan como imágenes (Twemoji). */
+var EMOJI_IMG = /Android [4-6]\./.test(navigator.userAgent) || /[?&]emojis=img/.test(location.search);
+var TWEMOJI_OK = false;
+function emojis(el) { if (EMOJI_IMG && TWEMOJI_OK && el) try { twemoji.parse(el, { folder: 'svg', ext: '.svg' }); } catch (e) { } }
+if (EMOJI_IMG) cargarScript('twemoji.min.js').then(function () { TWEMOJI_OK = true; render(); }).catch(function () { });
+
 /* =================== cabecera, render y reloj =================== */
 function pintarCabecera() {
   var d = new Date(), r = ruta()[0] || '', p = pendientesPadres();
@@ -1072,6 +1080,7 @@ function pintarCabecera() {
   $('#fecha').textContent = fechaBonita(fechaISO(d));
   $('#nube').textContent = LOCAL ? '💾 prueba' : ESTADO !== 'ok' ? '' : ONLINE ? '☁️' : '☁️⚠';
   var t = [['', '🏠 Hoy'], ['semana', '📅 Semana'], ['menu', '🍽️ Menú'], ['compra', '🛒 Compra'], ['padres', '👪' + (p ? '<span class="badge">' + p + '</span>' : '')]];
+  setTimeout(function () { emojis($('header.top')); }, 0);
   $('#nav').innerHTML = (ESTADO === 'ok' ? t : []).map(function (x) { return '<button class="' + ((r === x[0] || (r === 'nino' && x[0] === '')) ? 'on' : '') + '" onclick="ir(\'#/' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
 }
 function ruta() { return location.hash.replace(/^#\/?/, '').split('/').map(function (s) { return decodeURIComponent(s); }); }
@@ -1089,7 +1098,7 @@ function render() {
   if (ESTADO !== 'ok' && !(ESTADO === 'conectando' && S.config)) html = V.acceso();
   else { var f = { '': V.inicio, nino: V.nino, semana: V.semana, menu: V.menu, compra: V.compra, padres: V.padres }[r[0]]; html = f ? f(r[1], r[2]) : noEncontrado(); }
   document.body.className = nid && ninos()[nid] && ninos()[nid].peque ? 'peque' : '';
-  $('#app').innerHTML = html; pintarCabecera();
+  $('#app').innerHTML = html; emojis($('#app')); pintarCabecera();
   window.scrollTo(0, clave === RUTA_PREV ? y : 0); RUTA_PREV = clave;
   tick(true);
   if (nid && ninos()[nid] && ESTADO === 'ok') comprobarInsignias(nid);
