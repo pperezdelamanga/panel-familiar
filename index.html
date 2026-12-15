@@ -166,11 +166,19 @@ body.peque .tarea .ic{font-size:44px;width:60px}
 
 /* semana y menú */
 .semana{display:grid;grid-template-columns:repeat(7,1fr);grid-gap:10px}
-.dia{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:10px;min-height:260px;font-size:15px}
+.dia{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:10px;min-height:260px;min-height:calc(100vh - 175px);font-size:15px;display:flex;flex-direction:column}
+.dia .evs{flex:1}
 .dia.hoy{border:3px solid var(--acc)}
 .dia .cab{font-weight:800;text-transform:capitalize;margin-bottom:6px}
 .dia .evm{border-left:4px solid var(--pri);padding:2px 6px;margin:4px 0;background:#fafafa;border-radius:4px;word-wrap:break-word}
-.dia .com{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);color:#9a3412}
+.dia .com{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}
+.dia .com div{padding:3px 0;border-radius:6px}
+.dia .com .k{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.preparar .yo{display:flex;align-items:center;cursor:pointer}
+.preparar .yo span{flex:1}
+.preparar .yo.hecho span{text-decoration:line-through;color:var(--muted)}
+.preparar .yo button{border:0;background:none;color:var(--muted);font-size:18px;padding:0 4px}
+.preparar .nota{color:var(--ink);font-size:15px}
 table.menu{width:100%;border-collapse:separate;border-spacing:0 8px}
 table.menu td,table.menu th{padding:10px 12px;text-align:left}
 table.menu th{font-size:14px;color:var(--muted);text-transform:uppercase}
@@ -792,7 +800,29 @@ function paraManana(m) {
   if (x.padres && x.modo === 'tupper') l.push('🥡 Tupper de ' + esc(nombrePadres()) + ': ' + esc(x.padres));
   if (x.cong) l.push('❄️ Sacar esta noche del congelador: ' + esc(x.padres));
   if (x.cena) l.push('🌙 Cena: ' + (x.primero ? esc(x.primero) + ' + ' : '') + esc(x.cena));
-  return l.length ? '<div class="preparar"><b>Para dejar preparado</b>' + l.map(function (t) { return '<div>' + t + '</div>'; }).join('') + '</div>' : '';
+  // notas de los eventos de mañana
+  eventosDe(m).forEach(function (e) {
+    if (!e.n) return;
+    var n = e.n.replace(/\s+/g, ' ').trim(); if (n.length > 160) n = n.slice(0, 157) + '…';
+    l.push('<span class="nota" style="cursor:pointer" onclick="verEvento(' + (CAL.eventos || []).indexOf(e) + ')">📝 <b>' + esc(e.t || '') + ':</b> ' + esc(n) + '</span>');
+  });
+  // apuntes a mano para ese día
+  var ap = (S.preparar || {})[m] || {}, ids = Object.keys(ap).sort(function (a, b) { return (ap[a].ts || 0) - (ap[b].ts || 0); });
+  var mios = ids.map(function (k) { var a = ap[k];
+    return '<div class="yo ' + (a.hecho ? 'hecho' : '') + '" onclick="escribir(\'preparar/' + m + '/' + k + '/hecho\',' + (a.hecho ? 'null' : 'true') + ')"><span>' + (a.hecho ? '✅' : '⬜') + ' ' + esc(a.t) + '</span><button onclick="event.stopPropagation();escribir(\'preparar/' + m + '/' + k + '\',null)">✕</button></div>'; }).join('');
+  return '<div class="preparar"><div class="row ent"><b>Para dejar preparado</b><button class="btn sec mini" onclick="anadirPreparar(\'' + m + '\')">+ Añadir</button></div>' +
+    l.map(function (t) { return '<div>' + t + '</div>'; }).join('') + mios + '</div>';
+}
+function anadirPreparar(f) {
+  abrirModal('<h2>📝 Para preparar · ' + fechaBonita(f) + '</h2><input id="prepTxt" placeholder="Ej.: Meter el chándal en la mochila de Hugo" onkeydown="if(event.key===\'Enter\')guardarPreparar(\'' + f + '\')">' +
+    '<label class="campo" style="margin-top:10px">Día<input type="date" id="prepDia" value="' + f + '"></label>' +
+    '<div class="row fin"><button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarPreparar()">Guardar</button></div>');
+  setTimeout(function () { var i = $('#prepTxt'); if (i) i.focus(); }, 50);
+}
+function limpiarPreparar() { var u = {}, lim = sumarDias(hoy(), -7); Object.keys(S.preparar || {}).forEach(function (f) { if (f < lim) u['preparar/' + f] = null; }); if (Object.keys(u).length) actualizar(u); }
+function guardarPreparar() {
+  var t = $('#prepTxt').value.trim(), d = $('#prepDia').value || sumarDias(hoy(), 1); if (!t) return toast('Escribe qué hay que preparar');
+  escribir('preparar/' + d + '/' + nuevoId('p'), { t: t, ts: Date.now() }); cerrarModal(); toast('📝 Apuntado para el ' + fechaBonita(d, true));
 }
 function tarjetaNino(nid) {
   var n = ninos()[nid], r = resumen(nid), th = tareasHoy(nid).filter(function (x) { return x.momento !== 'semana'; });
@@ -912,9 +942,12 @@ V.semana = function () {
   var h = hoy(), html = '<h1>📅 Próximos 7 días</h1>' + ((cfg().calendario || {}).url ? '' : '<div class="aviso">Conecta los calendarios en 👪 Padres → Conexiones para ver aquí los eventos.</div>') + '<div class="semana">';
   for (var i = 0; i < 7; i++) {
     var d = sumarDias(h, i), m = menuDe(d), ev = eventosDe(d);
-    html += '<div class="dia ' + (i === 0 ? 'hoy' : '') + '"><div class="cab">' + (i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIAS_LARGO[dsem(d) - 1]) + ' <span class="muted">' + aFecha(d).getDate() + '</span></div>' +
-      (ev.length ? ev.map(function (e) { return '<div class="evm" style="cursor:pointer;border-color:' + esc(e.col || 'var(--pri)') + '" onclick="verEvento(' + (CAL.eventos || []).indexOf(e) + ')">' + (e.d ? '' : '<b>' + horaDe(e.i) + '</b> ') + esc(e.t || '') + '</div>'; }).join('') : '<div class="muted peq">—</div>') +
-      '<div class="com">' + (m.cole ? '🏫 ' + esc(m.cole) : '🍽️ ' + esc(m.comida || '—')) + '<br>🌙 ' + (m.primero ? esc(m.primero) + ' + ' : '') + esc(m.cena || '—') + '</div></div>';
+    var padres = m.modo === 'fuera' ? 'Fuera' : m.padres ? (m.modo === 'tupper' ? '🥡 ' : '') + esc(m.padres) + (m.cong ? ' ❄️' : '') : (!m.cole && m.comida ? 'Con los niños' : '—');
+    html += '<div class="dia ' + (i === 0 ? 'hoy' : '') + '"><div class="cab">' + (i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIAS_LARGO[dsem(d) - 1]) + ' <span class="muted">' + aFecha(d).getDate() + '</span></div><div class="evs">' +
+      (ev.length ? ev.map(function (e) { return '<div class="evm" style="cursor:pointer;border-color:' + esc(e.col || 'var(--pri)') + '" onclick="verEvento(' + (CAL.eventos || []).indexOf(e) + ')">' + (e.d ? '' : '<b>' + horaDe(e.i) + '</b> ') + esc(e.t || '') + (e.n || e.l ? ' <span class="muted">·' + (e.l ? '📍' : '') + (e.n ? '📝' : '') + '</span>' : '') + '</div>'; }).join('') : '<div class="muted peq">—</div>') + '</div>' +
+      '<div class="com"><div style="background:var(--pri-soft);padding:4px 6px"><span class="k">' + (m.cole ? 'Niños · cole' : 'Niños · casa') + '</span>' + esc(m.cole || m.comida || '—') + '</div>' +
+      '<div style="background:var(--gold-soft);padding:4px 6px;margin-top:4px"><span class="k">' + esc(nombrePadres()) + '</span>' + padres + '</div>' +
+      '<div style="background:var(--acc-soft);padding:4px 6px;margin-top:4px"><span class="k">Cena</span>' + (m.primero ? esc(m.primero) + ' + ' : '') + esc(m.cena || '—') + '</div></div></div>';
   }
   return html + '</div>';
 };
@@ -1196,7 +1229,7 @@ function tick(soloPintar) {
   var cc = S.cronoConsola || {};
   Object.keys(cc).forEach(function (nid) { if (cc[nid] && ahora >= cc[nid].inicio + cc[nid].min * 60000) pararConsola(nid, true); });
   var d = new Date(); if (d.getSeconds() === 0) pintarCabecera();
-  if (hoy() !== ULTIMO_DIA) { ULTIMO_DIA = hoy(); SEMANA_MENU = null; render(); }
+  if (hoy() !== ULTIMO_DIA) { ULTIMO_DIA = hoy(); SEMANA_MENU = null; limpiarPreparar(); render(); }
 }
 setInterval(tick, 1000);
 // modo kiosco: vuelve al inicio tras 2 min sin tocar y cierra el modo padres a los 5 min
