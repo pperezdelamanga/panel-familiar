@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Panel Familiar</title>
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#4f6f55">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,18 +15,19 @@
 <script src="config.js"></script>
 <style>
 /* Compatible con Safari 12 (iPad antiguos): sin «gap» en flex, sin «inset», sin aspect-ratio */
-html.tema-azul{--pri:#1d4ed8;--pri-d:#1e3a8a;--pri-soft:#dbeafe;--acc:#f59e0b;--acc-soft:#fef3c7;--bg:#f5f8ff}
-html.tema-coral{--pri:#e1543f;--pri-d:#b33a28;--pri-soft:#fde2dc;--acc:#0e9488;--acc-soft:#d5f5f1;--bg:#fff7f3}
-html.tema-lavanda{--pri:#7c3aed;--pri-d:#5b21b6;--pri-soft:#ede9fe;--acc:#ec4899;--acc-soft:#fce7f3;--bg:#faf7ff}
-html.tema-bosque{--pri:#3f6212;--pri-d:#365314;--pri-soft:#ecfccb;--acc:#c2410c;--acc-soft:#ffedd5;--bg:#fbfaf3}
-html.tema-noche{--bg:#111827;--card:#1f2937;--ink:#f3f4f6;--muted:#9ca3af;--line:#374151;--pri:#14b8a6;--pri-d:#0f766e;--pri-soft:#134e4a;--acc:#fb923c;--acc-soft:#431407;--ok-soft:#14532d;--gold-soft:#422006;--bad-soft:#450a0a}
+/* Temas suaves: pastel y tierra. «salvia» es el de por defecto */
+html.tema-terracota{--bg:#faf5ef;--line:#ece0d3;--pri:#a8694f;--pri-d:#87503a;--pri-soft:#f2e2d8;--acc:#7f8f6a;--acc-soft:#e7ecdf;--gold:#c9a25c;--gold-soft:#f4ead6}
+html.tema-arena{--bg:#fbf8f3;--line:#ece4d8;--pri:#957a5c;--pri-d:#735d45;--pri-soft:#eee4d7;--acc:#6f8ea0;--acc-soft:#e1eaf0;--gold:#c4a463;--gold-soft:#f3ebd9}
+html.tema-cielo{--bg:#f6f8fa;--line:#e3e8ee;--pri:#6a89a6;--pri-d:#526f8b;--pri-soft:#e2ebf3;--acc:#c98f8a;--acc-soft:#f5e5e3;--gold:#c7a86b;--gold-soft:#f4eedf}
+html.tema-malva{--bg:#faf8fa;--line:#ebe4ec;--pri:#8c7799;--pri-d:#6e5c7b;--pri-soft:#ece5f0;--acc:#7fa391;--acc-soft:#e2eee7;--gold:#c8a56a;--gold-soft:#f4ecdd}
+html.tema-noche{--bg:#1c1f1d;--card:#272b28;--ink:#ecebe6;--muted:#a3a59c;--line:#3a3f3b;--pri:#7d9a83;--pri-d:#5d7863;--pri-soft:#33403a;--acc:#d0a283;--acc-soft:#4a3a30;--ok-soft:#2f4032;--gold:#c9a96a;--gold-soft:#463d2c;--bad-soft:#4a2f2c}
 html.tema-noche input,html.tema-noche select,html.tema-noche textarea,html.tema-noche .chk,html.tema-noche .modal .caja{background:var(--card);color:var(--ink)}
-html.tema-noche .btn.sec,html.tema-noche .tag{color:#ccfbf1}
-html.tema-noche .tarea.pend,html.tema-noche .tarea.hecha,html.tema-noche .dia .evm{background:#273244}
+html.tema-noche .btn.sec,html.tema-noche .tag{color:#e3ece4}
+html.tema-noche .tarea.pend,html.tema-noche .tarea.hecha,html.tema-noche .dia .evm{background:#30352f}
 :root{
-  --bg:#fff8f0; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#efe5d8;
-  --pri:#0f766e; --pri-d:#115e59; --pri-soft:#ccfbf1; --acc:#f97316; --acc-soft:#ffedd5;
-  --ok:#16a34a; --ok-soft:#dcfce7; --bad:#dc2626; --bad-soft:#fee2e2; --gold:#f59e0b; --gold-soft:#fef3c7;
+  --bg:#f7f5f0; --card:#fff; --ink:#2e2f2b; --muted:#75776f; --line:#e7e3da;
+  --pri:#6b8f71; --pri-d:#4f6f55; --pri-soft:#e3ece4; --acc:#c48a68; --acc-soft:#f5e6dc;
+  --ok:#5f8f5a; --ok-soft:#e3efdf; --bad:#b5544a; --bad-soft:#f6e0dc; --gold:#c9a25c; --gold-soft:#f5ecd9;
   --r:18px; --sh:0 2px 0 rgba(31,41,55,.05),0 8px 22px rgba(31,41,55,.07);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -41,7 +42,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)}
 label{display:block;font-weight:600;font-size:15px}
 label input,label select{margin-top:4px;font-weight:400}
 
-header.top{position:-webkit-sticky;position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+header.top{position:-webkit-sticky;position:sticky;top:0;z-index:20;background:var(--pri-d);color:#fff;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .reloj{font-weight:800;font-size:28px;margin-right:12px;font-variant-numeric:tabular-nums;letter-spacing:.5px;cursor:pointer}
 .fecha{opacity:.92;font-weight:600;margin-right:10px}
 .nube{font-size:14px;opacity:.85}
@@ -68,22 +69,22 @@ h3{font-size:18px;margin:0 0 8px}
 .row.ent{justify-content:space-between}
 .btn{border:0;border-radius:14px;padding:11px 18px;font-weight:800;background:var(--pri);color:#fff;box-shadow:0 3px 0 var(--pri-d);display:inline-block;text-decoration:none;text-align:center}
 .btn:active{-webkit-transform:translateY(2px);transform:translateY(2px);box-shadow:0 1px 0 var(--pri-d)}
-.btn.sec{background:var(--pri-soft);color:var(--pri-d);box-shadow:0 3px 0 #99f6e4}
-.btn.ok{background:var(--ok);box-shadow:0 3px 0 #166534}
-.btn.bad{background:var(--bad);box-shadow:0 3px 0 #991b1b}
-.btn.acc{background:var(--acc);box-shadow:0 3px 0 #c2410c}
-.btn.gold{background:var(--gold);box-shadow:0 3px 0 #b45309}
+.btn.sec{background:var(--pri-soft);color:var(--pri-d);box-shadow:0 3px 0 var(--line)}
+.btn.ok{background:var(--ok);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.btn.bad{background:var(--bad);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.btn.acc{background:var(--acc);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.btn.gold{background:var(--gold);box-shadow:0 3px 0 rgba(0,0,0,.18)}
 .btn.mini{padding:6px 12px;font-size:15px;border-radius:10px}
 .btn.grande{padding:16px 26px;font-size:20px}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
 .tag{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;background:var(--pri-soft);color:var(--pri-d);white-space:nowrap}
-.tag.gold{background:var(--gold-soft);color:#92400e}
+.tag.gold{background:var(--gold-soft);color:#7a5c22}
 .tag.ok{background:var(--ok-soft);color:#166534}
 .tag.bad{background:var(--bad-soft);color:#991b1b}
-.tag.acc{background:var(--acc-soft);color:#9a3412}
+.tag.acc{background:var(--acc-soft);color:var(--pri-d)}
 .bar{height:12px;background:var(--line);border-radius:999px;overflow:hidden}
-.bar>i{display:block;height:100%;background:linear-gradient(90deg,#5eead4,var(--pri));border-radius:999px}
-.bar.acc>i{background:linear-gradient(90deg,#fdba74,var(--acc))}
+.bar>i{display:block;height:100%;background:var(--pri);border-radius:999px}
+.bar.acc>i{background:var(--acc)}
 .aviso{background:var(--gold-soft);border-radius:14px;padding:12px 16px;margin:0 0 14px}
 .vacío{color:var(--muted);padding:6px 0}
 
@@ -274,7 +275,8 @@ var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'ag
 var MOMENTOS = { manana: ['☀️', 'Por la mañana'], tarde: ['🌤️', 'Por la tarde'], noche: ['🌙', 'Por la noche'], semana: ['📅', 'Una vez esta semana'] };
 var NIVELES = [[0, 'Novato', '🐣'], [150, 'Ayudante', '🧹'], [400, 'Manitas', '🛠️'], [900, 'Héroe de casa', '🦸'], [1800, 'Guardián', '🛡️'], [3500, 'Leyenda', '👑']];
 var TIPOS_ESTUDIO = { deberes: ['📝', 'Deberes'], lectura: ['📖', 'Lectura'], papel: ['✏️', 'Estudio en papel'], otro: ['🧩', 'Otro estudio'] };
-var TEMAS = [['verde', 'Verde azulado', '#0f766e'], ['azul', 'Azul', '#1d4ed8'], ['coral', 'Coral', '#e1543f'], ['lavanda', 'Lavanda', '#7c3aed'], ['bosque', 'Bosque', '#3f6212'], ['noche', 'Noche (oscuro)', '#111827']];
+var TEMAS = [['salvia', 'Salvia', '#6b8f71'], ['terracota', 'Terracota', '#a8694f'], ['arena', 'Arena', '#957a5c'], ['cielo', 'Azul empolvado', '#6a89a6'], ['malva', 'Malva', '#8c7799'], ['noche', 'Noche (oscuro)', '#272b28']];
+function temaActual() { var t = cfg().tema; return TEMAS.some(function (x) { return x[0] === t; }) ? t : 'salvia'; }
 var ECO_DEF = { topeConsolaLab: 45, topeConsolaFin: 90, xpMinEstudio: 1, topeEstudio: 45, minSesion: 5, tasaSaber: 0.5, topeSaber: 40, metaSemanal: 500, bonoMeta: 40, diaSiguiente: false, autoAprobar: false };
 
 /* ---------------- utilidades ---------------- */
@@ -521,10 +523,24 @@ function eventosDe(iso) {
     return iso >= fechaISO(new Date(e.i)) && iso <= fechaISO(new Date(e.f - 1));
   }).sort(function (a, b) { return (a.d ? 0 : 1) - (b.d ? 0 : 1) || (a.d ? 0 : a.i - b.i); });
 }
+function verEvento(i) {
+  var e = (CAL.eventos || [])[i]; if (!e) return;
+  var cuando;
+  if (e.d) { var ult = sumarDias(e.f, -1); cuando = e.i === ult ? fechaBonita(e.i) + ' · todo el día' : 'Del ' + fechaBonita(e.i, true) + ' al ' + fechaBonita(ult, true) + ' · todo el día'; }
+  else { var di = fechaISO(new Date(e.i)), df = fechaISO(new Date(e.f)); cuando = fechaBonita(di) + ' · ' + horaDe(e.i) + '–' + horaDe(e.f) + (df !== di ? ' (' + fechaBonita(df, true) + ')' : ''); }
+  var enlaces = function (t) { return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>'); };
+  abrirModal('<div style="border-left:8px solid ' + esc(e.col || 'var(--pri)') + ';padding-left:14px"><h2 style="margin-bottom:4px">' + esc(e.t || '(sin título)') + '</h2><div class="muted">' + esc(e.c || '') + '</div></div>' +
+    '<div class="fila"><span class="ic">🕒</span><span class="tx" style="text-transform:none">' + cuando + '</span></div>' +
+    (e.l ? '<div class="fila"><span class="ic">📍</span><span class="tx">' + esc(e.l) + '<small><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.l) + '" target="_blank" rel="noopener">Ver en el mapa</a></small></span></div>' : '') +
+    (e.n ? '<div class="fila"><span class="ic">📝</span><span class="tx" style="white-space:normal">' + enlaces(e.n) + '</span></div>' : '') +
+    (e.u ? '<div class="fila"><span class="ic">🔗</span><span class="tx"><a href="' + esc(e.u) + '" target="_blank" rel="noopener">' + esc(e.u) + '</a></span></div>' : '') +
+    (!e.l && !e.n && !e.u ? '<p class="muted">Este evento no tiene ubicación ni notas.</p>' : '') +
+    '<div class="row fin"><button class="btn" onclick="cerrarModal()">Cerrar</button></div>');
+}
 function htmlEvento(e, iso) {
   var h = e.d ? 'Todo el día' : (fechaISO(new Date(e.i)) < iso ? 'sigue' : horaDe(e.i));
-  return '<div class="ev"><span class="h' + (e.d ? ' peq' : '') + '">' + h + '</span><span class="p" style="background:' + esc(e.col || '#0f766e') + '"></span><span class="t">' + esc(e.t || '(sin título)') +
-    '<small>' + esc(e.c || '') + (e.l ? ' · ' + esc(e.l) : '') + '</small></span></div>';
+  return '<div class="ev" style="cursor:pointer" onclick="verEvento(' + (CAL.eventos || []).indexOf(e) + ')"><span class="h' + (e.d ? ' peq' : '') + '">' + h + '</span><span class="p" style="background:' + esc(e.col || 'var(--pri)') + '"></span><span class="t">' + esc(e.t || '(sin título)') +
+    '<small>' + esc(e.c || '') + (e.l ? ' · 📍 ' + esc(e.l) : '') + (e.n ? ' · 📝' : '') + '</small></span></div>';
 }
 
 /* ---------------- cálculos ---------------- */
@@ -897,7 +913,7 @@ V.semana = function () {
   for (var i = 0; i < 7; i++) {
     var d = sumarDias(h, i), m = menuDe(d), ev = eventosDe(d);
     html += '<div class="dia ' + (i === 0 ? 'hoy' : '') + '"><div class="cab">' + (i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIAS_LARGO[dsem(d) - 1]) + ' <span class="muted">' + aFecha(d).getDate() + '</span></div>' +
-      (ev.length ? ev.map(function (e) { return '<div class="evm" style="border-color:' + esc(e.col || '#0f766e') + '">' + (e.d ? '' : '<b>' + horaDe(e.i) + '</b> ') + esc(e.t || '') + '</div>'; }).join('') : '<div class="muted peq">—</div>') +
+      (ev.length ? ev.map(function (e) { return '<div class="evm" style="cursor:pointer;border-color:' + esc(e.col || 'var(--pri)') + '" onclick="verEvento(' + (CAL.eventos || []).indexOf(e) + ')">' + (e.d ? '' : '<b>' + horaDe(e.i) + '</b> ') + esc(e.t || '') + '</div>'; }).join('') : '<div class="muted peq">—</div>') +
       '<div class="com">' + (m.cole ? '🏫 ' + esc(m.cole) : '🍽️ ' + esc(m.comida || '—')) + '<br>🌙 ' + (m.primero ? esc(m.primero) + ' + ' : '') + esc(m.cena || '—') + '</div></div>';
   }
   return html + '</div>';
@@ -1054,7 +1070,7 @@ var CAMPOS_ECO = [
 ];
 function padresEconomia() {
   var e = eco();
-  var tema = cfg().tema || 'verde';
+  var tema = temaActual();
   return '<div class="card"><h3>🎨 Colores</h3><div class="row">' + TEMAS.map(function (t) {
       return '<button class="btn ' + (t[0] === tema ? '' : 'sec') + '" style="' + (t[0] === tema ? '' : 'border:3px solid ' + t[2]) + '" onclick="escribir(\'config/tema\',\'' + t[0] + '\')"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + t[2] + ';vertical-align:-1px"></span> ' + t[1] + '</button>'; }).join('') +
     '</div><p class="muted peq" style="margin-bottom:0">Se aplica en todos los dispositivos.</p></div>' +
@@ -1163,8 +1179,8 @@ function render() {
   if (ESTADO !== 'ok' && !(ESTADO === 'conectando' && S.config)) html = V.acceso();
   else { var f = { '': V.inicio, nino: V.nino, semana: V.semana, menu: V.menu, compra: V.compra, padres: V.padres }[r[0]]; html = f ? f(r[1], r[2]) : noEncontrado(); }
   document.body.className = nid && ninos()[nid] && ninos()[nid].peque ? 'peque' : '';
-  var tema = cfg().tema && cfg().tema !== 'verde' ? 'tema-' + cfg().tema : '';
-  if (document.documentElement.className !== tema) { document.documentElement.className = tema; var mt = document.querySelector('meta[name=theme-color]'), t = TEMAS.filter(function (x) { return x[0] === (cfg().tema || 'verde'); })[0]; if (mt && t) mt.setAttribute('content', t[2]); }
+  var tema = temaActual() !== 'salvia' ? 'tema-' + temaActual() : '';
+  if (document.documentElement.className !== tema) { document.documentElement.className = tema; var mt = document.querySelector('meta[name=theme-color]'), t = TEMAS.filter(function (x) { return x[0] === temaActual(); })[0]; if (mt && t) mt.setAttribute('content', t[2]); }
   $('#app').innerHTML = html; emojis($('#app')); pintarCabecera();
   window.scrollTo(0, clave === RUTA_PREV ? y : 0); RUTA_PREV = clave;
   tick(true);
