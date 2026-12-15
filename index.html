@@ -15,6 +15,14 @@
 <script src="config.js"></script>
 <style>
 /* Compatible con Safari 12 (iPad antiguos): sin «gap» en flex, sin «inset», sin aspect-ratio */
+html.tema-azul{--pri:#1d4ed8;--pri-d:#1e3a8a;--pri-soft:#dbeafe;--acc:#f59e0b;--acc-soft:#fef3c7;--bg:#f5f8ff}
+html.tema-coral{--pri:#e1543f;--pri-d:#b33a28;--pri-soft:#fde2dc;--acc:#0e9488;--acc-soft:#d5f5f1;--bg:#fff7f3}
+html.tema-lavanda{--pri:#7c3aed;--pri-d:#5b21b6;--pri-soft:#ede9fe;--acc:#ec4899;--acc-soft:#fce7f3;--bg:#faf7ff}
+html.tema-bosque{--pri:#3f6212;--pri-d:#365314;--pri-soft:#ecfccb;--acc:#c2410c;--acc-soft:#ffedd5;--bg:#fbfaf3}
+html.tema-noche{--bg:#111827;--card:#1f2937;--ink:#f3f4f6;--muted:#9ca3af;--line:#374151;--pri:#14b8a6;--pri-d:#0f766e;--pri-soft:#134e4a;--acc:#fb923c;--acc-soft:#431407;--ok-soft:#14532d;--gold-soft:#422006;--bad-soft:#450a0a}
+html.tema-noche input,html.tema-noche select,html.tema-noche textarea,html.tema-noche .chk,html.tema-noche .modal .caja{background:var(--card);color:var(--ink)}
+html.tema-noche .btn.sec,html.tema-noche .tag{color:#ccfbf1}
+html.tema-noche .tarea.pend,html.tema-noche .tarea.hecha,html.tema-noche .dia .evm{background:#273244}
 :root{
   --bg:#fff8f0; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#efe5d8;
   --pri:#0f766e; --pri-d:#115e59; --pri-soft:#ccfbf1; --acc:#f97316; --acc-soft:#ffedd5;
@@ -86,10 +94,20 @@ h3{font-size:18px;margin:0 0 8px}
 .ev .p{width:10px;height:10px;border-radius:50%;flex:none;margin:7px 10px 0 0}
 .ev .t{flex:1}
 .ev small{display:block;color:var(--muted)}
-.menu-hoy{display:grid;grid-template-columns:1fr 1fr;grid-gap:12px}
-.plato{background:var(--acc-soft);border-radius:14px;padding:12px 14px}
-.plato b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#9a3412}
-.plato span{font-size:19px;font-weight:700}
+.menu-hoy{display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:10px}
+.plato{background:var(--acc-soft);border-radius:14px;padding:12px 14px;border-top:5px solid var(--acc)}
+.plato.ninos{background:var(--pri-soft);border-top-color:var(--pri)}
+.plato.padres{background:var(--gold-soft);border-top-color:var(--gold)}
+.plato b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:4px}
+.plato span{font-size:18px;font-weight:700;line-height:1.3;display:block}
+.plato small{display:block;margin-top:6px;font-size:14px;color:var(--muted)}
+.plato .pri{font-size:14.5px;font-weight:600;color:var(--muted)}
+.preparar{background:var(--gold-soft);border-radius:14px;padding:10px 14px;margin-top:12px}
+.preparar div{padding:4px 0;font-size:16px}
+.av img.foto,.fotito{border-radius:50%;object-fit:cover;background:var(--pri-soft);display:inline-block;vertical-align:middle}
+.nino-card .av img.foto{width:72px;height:72px}
+.cabeza .av img.foto{width:96px;height:96px}
+.fotito{width:26px;height:26px}
 
 /* tarjetas de niños */
 .nino-card{display:flex;align-items:center;background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:16px 18px;margin:0 0 16px;cursor:pointer;border:3px solid transparent}
@@ -204,13 +222,14 @@ table.hist td,table.hist th{padding:7px 8px;border-bottom:1px solid var(--line);
 @keyframes sacude{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 img.emoji{height:1em;width:1em;margin:0 .05em 0 .1em;vertical-align:-.12em}
 #toasts{position:fixed;left:0;right:0;bottom:24px;z-index:70;text-align:center;pointer-events:none}
-.toast{display:inline-block;background:var(--ink);color:#fff;border-radius:16px;padding:13px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);margin-top:8px;max-width:90%}
+.toast{display:inline-block;background:#1f2937;color:#fff;border-radius:16px;padding:13px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);margin-top:8px;max-width:90%}
 .confeti{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:65;overflow:hidden}
 .confeti span{position:absolute;top:-50px;font-size:30px;-webkit-animation:cae 1.9s ease-in forwards;animation:cae 1.9s ease-in forwards}
 @-webkit-keyframes cae{to{-webkit-transform:translateY(110vh) rotate(540deg)}}
 @keyframes cae{to{transform:translateY(110vh) rotate(540deg)}}
 
 @media (max-width:900px){
+  .menu-hoy{grid-template-columns:1fr}
   .g-home,.g2{grid-template-columns:1fr}
   .semana{grid-template-columns:1fr 1fr}
   .dia{min-height:0}
@@ -255,6 +274,7 @@ var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'ag
 var MOMENTOS = { manana: ['☀️', 'Por la mañana'], tarde: ['🌤️', 'Por la tarde'], noche: ['🌙', 'Por la noche'], semana: ['📅', 'Una vez esta semana'] };
 var NIVELES = [[0, 'Novato', '🐣'], [150, 'Ayudante', '🧹'], [400, 'Manitas', '🛠️'], [900, 'Héroe de casa', '🦸'], [1800, 'Guardián', '🛡️'], [3500, 'Leyenda', '👑']];
 var TIPOS_ESTUDIO = { deberes: ['📝', 'Deberes'], lectura: ['📖', 'Lectura'], papel: ['✏️', 'Estudio en papel'], otro: ['🧩', 'Otro estudio'] };
+var TEMAS = [['verde', 'Verde azulado', '#0f766e'], ['azul', 'Azul', '#1d4ed8'], ['coral', 'Coral', '#e1543f'], ['lavanda', 'Lavanda', '#7c3aed'], ['bosque', 'Bosque', '#3f6212'], ['noche', 'Noche (oscuro)', '#111827']];
 var ECO_DEF = { topeConsolaLab: 45, topeConsolaFin: 90, xpMinEstudio: 1, topeEstudio: 45, minSesion: 5, tasaSaber: 0.5, topeSaber: 40, metaSemanal: 500, bonoMeta: 40, diaSiguiente: false, autoAprobar: false };
 
 /* ---------------- utilidades ---------------- */
@@ -394,6 +414,7 @@ function actualizar(cambios) {
 function cfg() { return S.config || {}; }
 function eco() { var e = {}, k, c = cfg().eco || {}; for (k in ECO_DEF) e[k] = ECO_DEF[k]; for (k in c) e[k] = c[k]; return e; }
 function ninos() { return cfg().ninos || {}; }
+function avatar(n, cls) { return n && n.foto ? '<img class="' + (cls || 'foto') + '" src="' + esc(n.foto) + '" alt="' + esc(n.nombre || '') + '">' : esc((n && n.avatar) || '🙂'); }
 function ninosIds() { var n = ninos(); return Object.keys(n).sort(function (a, b) { return (n[a].orden || 9) - (n[b].orden || 9); }); }
 function saberCfg() { return cfg().saber || {}; }
 
@@ -729,22 +750,38 @@ V.acceso = function () {
 };
 
 V.inicio = function () {
-  var h = hoy(), ev = eventosDe(h), man = eventosDe(sumarDias(h, 1)), m = menuDe(h), ms = metaSemana(), c = cfg().calendario || {};
-  var agenda = !c.url ? '<p class="vacío">Conecta vuestros calendarios en 👪 Padres → Conexiones.</p>' :
-    (ev.length ? ev.map(function (e) { return htmlEvento(e, h); }).join('') : '<p class="vacío">Nada en el calendario hoy 🙌</p>') +
-    (man.length ? '<div class="momento" style="margin-top:14px">Mañana</div>' + man.slice(0, 4).map(function (e) { return htmlEvento(e, sumarDias(h, 1)); }).join('') + (man.length > 4 ? '<p class="muted peq">y ' + (man.length - 4) + ' más…</p>' : '') : '') +
-    (CAL.error ? '<p class="peq" style="color:var(--bad)">⚠ ' + esc(CAL.error) + '</p>' : '');
+  var h = hoy(), m = sumarDias(h, 1), ms = metaSemana(), c = cfg().calendario || {};
+  var lista = function (evs, iso, vacio) { return evs.length ? evs.map(function (e) { return htmlEvento(e, iso); }).join('') : '<p class="vacío">' + vacio + '</p>'; };
+  var sinCal = '<p class="vacío">Conecta vuestros calendarios en 👪 Padres → Conexiones.</p>';
   return '<div class="g-home"><section>' +
-    '<div class="card"><h3>📅 Hoy<span class="der">' + (CAL.t ? 'act. ' + horaDe(CAL.t) : '') + '</span></h3>' + agenda + '</div>' +
-    '<div class="card"><h3>🍽️ Menú de hoy<span class="der"><a href="#/menu">ver semana</a></span></h3><div class="menu-hoy">' +
-      '<div class="plato"><b>' + (m.cole ? '🏫 En el cole' : 'Comida') + '</b><span>' + esc(m.cole || m.comida || '—') + '</span>' + (m.padres ? '<div class="peq" style="margin-top:6px">👩 ' + esc(m.padres) + '</div>' : '') + '</div>' +
-      '<div class="plato"><b>Cena</b>' + (m.primero ? '<div class="peq">🥣 ' + esc(m.primero) + '</div>' : '') + '<span>' + esc(m.cena || '—') + '</span></div></div></div>' +
-    '</section><section>' + ninosIds().map(tarjetaNino).join('') + tarjetaMeta(ms) + '</section></div>';
+    '<div class="card"><h3>📅 Hoy<span class="der">' + (CAL.t ? 'act. ' + horaDe(CAL.t) : '') + '</span></h3>' + (c.url ? lista(eventosDe(h), h, 'Nada en el calendario hoy 🙌') : sinCal) +
+      (CAL.error ? '<p class="peq" style="color:var(--bad)">⚠ ' + esc(CAL.error) + '</p>' : '') + '</div>' +
+    '<div class="card"><h3>🌅 Mañana · <span style="text-transform:capitalize">' + DIAS_LARGO[dsem(m) - 1] + '</span> ' + aFecha(m).getDate() + '</h3>' + (c.url ? lista(eventosDe(m), m, 'Nada en el calendario') : sinCal) + paraManana(m) + '</div>' +
+    '</section><section>' + tarjetaMenuHoy(h) + ninosIds().map(tarjetaNino).join('') + tarjetaMeta(ms) + '</section></div>';
 };
+function nombresNinos() { var n = ninosIds().map(function (k) { return ninos()[k].nombre; }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : (n[0] || 'Niños'); }
+function tarjetaMenuHoy(h) {
+  var x = menuDe(h);
+  var ninosTxt = x.cole ? esc(x.cole) : esc(x.comida || '—');
+  var padresTxt = x.modo === 'fuera' ? 'Coméis fuera' : x.padres ? esc(x.padres) : x.comida && !x.cole ? 'Con ' + esc(nombresNinos()) : '—';
+  return '<div class="card"><h3>🍽️ Menú de hoy<span class="der"><a href="#/menu">ver semana</a></span></h3><div class="menu-hoy">' +
+    '<div class="plato ninos"><b>' + esc(nombresNinos()) + (x.cole ? ' · en el cole' : ' · en casa') + '</b><span>' + ninosTxt + '</span></div>' +
+    '<div class="plato padres"><b>' + esc(nombrePadres()) + (x.modo === 'tupper' && x.padres ? ' · tupper' : '') + '</b><span>' + padresTxt + '</span>' + (x.cong ? '<small>❄️ ración congelada</small>' : '') + '</div>' +
+    '<div class="plato"><b>Cena</b>' + (x.primero ? '<div class="pri">🥣 ' + esc(x.primero) + '</div>' : '') + '<span>' + esc(x.cena || '—') + '</span></div></div></div>';
+}
+// lo que hay que dejar preparado esta noche para mañana
+function paraManana(m) {
+  var x = menuDe(m), l = [];
+  if (dsem(m) <= 5) l.push(x.cole ? '🎒 Comedor: ' + esc(x.cole) : '🏠 Mañana no hay cole' + (x.comida ? ': comen ' + esc(x.comida) : ''));
+  if (x.padres && x.modo === 'tupper') l.push('🥡 Tupper de ' + esc(nombrePadres()) + ': ' + esc(x.padres));
+  if (x.cong) l.push('❄️ Sacar esta noche del congelador: ' + esc(x.padres));
+  if (x.cena) l.push('🌙 Cena: ' + (x.primero ? esc(x.primero) + ' + ' : '') + esc(x.cena));
+  return l.length ? '<div class="preparar"><b>Para dejar preparado</b>' + l.map(function (t) { return '<div>' + t + '</div>'; }).join('') + '</div>' : '';
+}
 function tarjetaNino(nid) {
   var n = ninos()[nid], r = resumen(nid), th = tareasHoy(nid).filter(function (x) { return x.momento !== 'semana'; });
   var hechas = th.filter(function (x) { return x.mov; }).length, cc = (S.cronoConsola || {})[nid], cr = (S.crono || {})[nid];
-  return '<div class="nino-card" onclick="ir(\'#/nino/' + nid + '\')"><div class="av">' + esc(n.avatar) + '</div><div class="info">' +
+  return '<div class="nino-card" onclick="ir(\'#/nino/' + nid + '\')"><div class="av">' + avatar(n) + '</div><div class="info">' +
     '<div class="nom">' + esc(n.nombre) + ' <span class="tag">' + r.nivel.icono + ' ' + r.nivel.nombre + '</span></div>' +
     '<div class="bar" style="margin-top:8px"><i style="width:' + Math.round(hechas / Math.max(1, th.length) * 100) + '%"></i></div>' +
     '<div class="mini"><span>✅ ' + hechas + '/' + th.length + ' tareas</span><span>📚 ' + r.estudioHoy + ' min' + (r.saberHoyXP && !r.saberHayMin ? ' · 🧭 ' + r.saberHoyXP + ' XP' : '') + '</span><span>🔥 ' + r.racha + '</span>' +
@@ -763,7 +800,7 @@ V.nino = function (nid, tab) {
   tab = tab || 'tareas'; var r = resumen(nid), nv = r.nivel;
   var tabs = [['tareas', '✅ Tareas'], ['estudio', '📚 Estudio'], ['tienda', '🎁 Tienda'], ['logros', '🏅 Logros']];
   var cuerpo = { tareas: ninoTareas, estudio: ninoEstudio, tienda: ninoTienda, logros: ninoLogros }[tab](nid, r, n);
-  return '<div class="card"><div class="cabeza"><div class="av">' + esc(n.avatar) + '</div><div class="datos"><h1 style="margin:0">' + esc(n.nombre) + '</h1>' +
+  return '<div class="card"><div class="cabeza"><div class="av">' + avatar(n) + '</div><div class="datos"><h1 style="margin:0">' + esc(n.nombre) + '</h1>' +
     '<div class="nivel">' + nv.icono + ' ' + nv.nombre + (nv.siguiente ? ' <span class="muted peq">· ' + (nv.hasta - r.ganado) + ' XP para ' + nv.siguiente + '</span>' : '') + '</div>' +
     '<div class="bar" style="margin-top:8px;max-width:420px"><i style="width:' + nv.pct + '%"></i></div></div>' +
     '<div class="saldo"><span class="xp">' + r.disponible + '</span><small>XP para gastar</small><div class="cons">🔥 ' + r.racha + ' día' + (r.racha === 1 ? '' : 's') + '</div></div></div></div>' +
@@ -878,7 +915,7 @@ function menuDe(iso) {
   var modo = x.modo || (dsem(iso) >= 6 ? '' : (((comidas().ajustes || {}).modos || {})[dsem(iso)] || 'tupper'));
   return {
     cole: cole ? [cole.p1, cole.p2].filter(Boolean).join(' · ') || 'Comedor del cole' : '',
-    comida: nombrePlato(x.comida), padres: nombrePlato(x.padres) + (x.padres && x.padres.cong ? ' ❄️' : ''), modo: modo,
+    comida: nombrePlato(x.comida), padres: nombrePlato(x.padres), cong: !!(x.padres && x.padres.cong), modo: modo,
     primero: nombrePlato(x.primero), cena: nombrePlato(x.cena)
   };
 }
@@ -940,7 +977,7 @@ function padresRevisar() {
   var html = '<div class="card"><div class="row ent"><h3 style="margin:0">Tareas y estudio por revisar (' + pend.length + ')</h3>' + (pend.length ? '<button class="btn ok" onclick="aprobarTodo()">✓ Aprobar todo</button>' : '') + '</div>';
   html += pend.length ? pend.map(function (m) {
     var n = ninos()[m.nino] || {};
-    return '<div class="fila"><span class="ic">' + esc(m.icono) + '</span><span class="tx"><b>' + esc(n.avatar || '') + ' ' + esc(n.nombre || m.nino) + '</b> · ' + esc(m.nombre) + '<small>' + fechaBonita(m.fecha, true) + ' · ' + horaDe(m.ts) + ' · +' + m.xp + ' XP</small></span><span class="bt"><button class="btn ok mini" onclick="aprobar(\'' + m.id + '\',true)">✓ Aprobar</button><button class="btn sec mini" onclick="aprobar(\'' + m.id + '\',false)">✗ No</button></span></div>';
+    return '<div class="fila"><span class="ic">' + esc(m.icono) + '</span><span class="tx"><b>' + avatar(n, 'fotito') + ' ' + esc(n.nombre || m.nino) + '</b> · ' + esc(m.nombre) + '<small>' + fechaBonita(m.fecha, true) + ' · ' + horaDe(m.ts) + ' · +' + m.xp + ' XP</small></span><span class="bt"><button class="btn ok mini" onclick="aprobar(\'' + m.id + '\',true)">✓ Aprobar</button><button class="btn sec mini" onclick="aprobar(\'' + m.id + '\',false)">✗ No</button></span></div>';
   }).join('') : '<p class="vacío">Nada pendiente 👌</p>';
   html += '</div><div class="card"><h3>🗓️ Planes canjeados por disfrutar</h3>' + (planes.length ? planes.map(function (m) {
     var n = ninos()[m.nino] || {};
@@ -948,7 +985,7 @@ function padresRevisar() {
   }).join('') : '<p class="vacío">Ninguno.</p>') + '</div>';
   html += '<div class="card"><h3>🎁 Bono o ajuste</h3><p class="muted peq" style="margin-top:0">Para premiar algo que no está en la lista («ha ayudado sin que se lo pidieran») o quitar XP (número negativo).</p><div class="g3"><label>Para<select id="bNino">' +
     ninosIds().map(function (n) { return '<option value="' + n + '">' + esc(ninos()[n].nombre) + '</option>'; }).join('') + '</select></label><label>XP<input id="bXp" type="number" value="10"></label><label>Motivo<input id="bMotivo" placeholder="Ha ayudado sin que se lo pidiéramos"></label></div><div class="row fin"><button class="btn" onclick="darBono()">Dar</button></div></div>';
-  html += '<div class="card"><h3>Resumen</h3>' + ninosIds().map(function (nid) { var r = resumen(nid), n = ninos()[nid]; return '<div class="fila"><span class="ic">' + esc(n.avatar) + '</span><span class="tx"><b>' + esc(n.nombre) + '</b><small>saldo ' + r.saldo + ' XP (para gastar ' + r.disponible + ') · ganado ' + r.ganado + ' · gastado ' + r.gastado + ' · consola en el banco ' + r.consolaBanco + ' min · estudio total ' + r.estudioMin + ' min</small></span></div>'; }).join('') + '</div>';
+  html += '<div class="card"><h3>Resumen</h3>' + ninosIds().map(function (nid) { var r = resumen(nid), n = ninos()[nid]; return '<div class="fila"><span class="ic">' + avatar(n, 'fotito') + '</span><span class="tx"><b>' + esc(n.nombre) + '</b><small>saldo ' + r.saldo + ' XP (para gastar ' + r.disponible + ') · ganado ' + r.ganado + ' · gastado ' + r.gastado + ' · consola en el banco ' + r.consolaBanco + ' min · estudio total ' + r.estudioMin + ' min</small></span></div>'; }).join('') + '</div>';
   return html;
 }
 function textoDias(t) { if (t.frec === 'semanal') return '1 vez/semana'; var d = []; for (var i = 1; i <= 7; i++) if (incluye(t.dias, i)) d.push(DIAS[i - 1]); return d.length === 7 ? 'todos los días' : d.join(' '); }
@@ -1017,7 +1054,11 @@ var CAMPOS_ECO = [
 ];
 function padresEconomia() {
   var e = eco();
-  return '<div class="card"><h3>Reglas del juego</h3>' + CAMPOS_ECO.map(function (c) { return '<div class="campo"><span>' + c[1] + '</span><input type="number" step="any" value="' + e[c[0]] + '" onchange="escribir(\'config/eco/' + c[0] + '\',num(this.value,' + ECO_DEF[c[0]] + '))"></div>'; }).join('') +
+  var tema = cfg().tema || 'verde';
+  return '<div class="card"><h3>🎨 Colores</h3><div class="row">' + TEMAS.map(function (t) {
+      return '<button class="btn ' + (t[0] === tema ? '' : 'sec') + '" style="' + (t[0] === tema ? '' : 'border:3px solid ' + t[2]) + '" onclick="escribir(\'config/tema\',\'' + t[0] + '\')"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + t[2] + ';vertical-align:-1px"></span> ' + t[1] + '</button>'; }).join('') +
+    '</div><p class="muted peq" style="margin-bottom:0">Se aplica en todos los dispositivos.</p></div>' +
+    '<div class="card"><h3>Reglas del juego</h3>' + CAMPOS_ECO.map(function (c) { return '<div class="campo"><span>' + c[1] + '</span><input type="number" step="any" value="' + e[c[0]] + '" onchange="escribir(\'config/eco/' + c[0] + '\',num(this.value,' + ECO_DEF[c[0]] + '))"></div>'; }).join('') +
     '<div class="campo"><span>🌙 Los XP de hoy se pueden gastar a partir de mañana (como en Tareas de verano)</span><input type="checkbox" ' + (e.diaSiguiente ? 'checked' : '') + ' onchange="escribir(\'config/eco/diaSiguiente\',this.checked)" style="width:26px"></div>' +
     '<div class="campo"><span>⚡ Aprobar automáticamente (sin revisión de los padres)</span><input type="checkbox" ' + (e.autoAprobar ? 'checked' : '') + ' onchange="escribir(\'config/eco/autoAprobar\',this.checked)" style="width:26px"></div></div>' +
     '<div class="card"><h3>Cambiar PIN</h3><div class="row"><input id="nPin" type="password" inputmode="numeric" placeholder="Nuevo PIN (4 a 6 cifras)" style="max-width:240px"><button class="btn" onclick="var v=$(\'#nPin\').value.trim();if(!/^\\d{4,6}$/.test(v))return toast(\'Entre 4 y 6 cifras\');escribir(\'config/pin\',v);toast(\'PIN cambiado\')">Guardar</button></div></div>';
@@ -1025,11 +1066,35 @@ function padresEconomia() {
 function padresNinos() {
   return '<div class="card"><h3>Niños</h3>' + ninosIds().map(function (nid) {
     var n = ninos()[nid], b = 'config/ninos/' + nid + '/';
-    return '<div class="g3" style="grid-template-columns:70px 1fr 90px auto;align-items:end;margin-bottom:12px"><label>Avatar<input value="' + esc(n.avatar) + '" onchange="escribir(\'' + b + 'avatar\',this.value.trim()||\'🙂\')"></label>' +
+    return '<div class="row" style="margin-bottom:6px"><span style="font-size:44px;line-height:1">' + avatar(n, 'fotito" style="width:64px;height:64px') + '</span>' +
+      '<label class="btn sec mini">📷 ' + (n.foto ? 'Cambiar imagen' : 'Poner una imagen') + '<input type="file" accept="image/*" hidden onchange="subirFoto(\'' + nid + '\',this.files[0])"></label>' +
+      (n.foto ? '<button class="btn sec mini" onclick="escribir(\'' + b + 'foto\',null)">Quitar imagen</button>' : '') + '</div>' +
+      '<div class="g3" style="grid-template-columns:70px 1fr 90px auto;align-items:end;margin-bottom:18px"><label>Emoji<input value="' + esc(n.avatar) + '" onchange="escribir(\'' + b + 'avatar\',this.value.trim()||\'🙂\')"></label>' +
       '<label>Nombre<input value="' + esc(n.nombre) + '" onchange="escribir(\'' + b + 'nombre\',this.value.trim())"></label><label>Edad<input type="number" value="' + esc(n.edad || '') + '" onchange="escribir(\'' + b + 'edad\',+this.value||null)"></label>' +
       '<label class="chk" style="margin:0"><input type="checkbox"' + (n.peque ? ' checked' : '') + ' onchange="escribir(\'' + b + 'peque\',this.checked)"> Letra grande y 🔊</label></div>';
   }).join('') + '<h3 style="margin-top:18px">Añadir</h3><div class="row"><input id="nnAv" placeholder="🐯" style="width:70px"><input id="nnNombre" placeholder="Nombre" style="flex:1;width:auto"><button class="btn" onclick="var nm=$(\'#nnNombre\').value.trim(),id=idDeTexto(nm);if(!id)return;if(ninos()[id])return toast(\'Ya existe\');escribir(\'config/ninos/\'+id,{nombre:nm,avatar:$(\'#nnAv\').value.trim()||\'🙂\',orden:ninosIds().length+1})">Añadir</button></div>' +
-    '<p class="muted peq">Para que lea su progreso de Misión Saber, el nombre interno debe coincidir con el de allí (dario, hugo…).</p></div>';
+    '<p class="muted peq">Para que lea su progreso de Misión Saber, el nombre interno debe coincidir con el de allí (dario, hugo…).</p></div>' +
+    '<div class="card"><h3>Los mayores</h3><label>Cómo se os nombra en el menú<input value="' + esc(nombrePadres()) + '" onchange="escribir(\'config/padres\',this.value.trim()||null)"></label></div>';
+}
+function nombrePadres() { return cfg().padres || 'Patri y Rubén'; }
+// imagen o caricatura de cada niño: se recorta en cuadrado y se reduce a 256 px antes de guardarla
+function subirFoto(nid, f) {
+  if (!f) return;
+  var lector = new FileReader();
+  lector.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var lado = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 256;
+      var ctx = c.getContext('2d'), png = /png|gif|webp/.test(f.type);
+      if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 256, 256); }
+      ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+      escribir('config/ninos/' + nid + '/foto', png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85));
+      toast('📷 Imagen guardada');
+    };
+    img.onerror = function () { toast('No he podido leer esa imagen'); };
+    img.src = lector.result;
+  };
+  lector.readAsDataURL(f);
 }
 function padresConexiones() {
   var c = cfg().calendario || {}, html = '', s = saberCfg();
@@ -1098,6 +1163,8 @@ function render() {
   if (ESTADO !== 'ok' && !(ESTADO === 'conectando' && S.config)) html = V.acceso();
   else { var f = { '': V.inicio, nino: V.nino, semana: V.semana, menu: V.menu, compra: V.compra, padres: V.padres }[r[0]]; html = f ? f(r[1], r[2]) : noEncontrado(); }
   document.body.className = nid && ninos()[nid] && ninos()[nid].peque ? 'peque' : '';
+  var tema = cfg().tema && cfg().tema !== 'verde' ? 'tema-' + cfg().tema : '';
+  if (document.documentElement.className !== tema) { document.documentElement.className = tema; var mt = document.querySelector('meta[name=theme-color]'), t = TEMAS.filter(function (x) { return x[0] === (cfg().tema || 'verde'); })[0]; if (mt && t) mt.setAttribute('content', t[2]); }
   $('#app').innerHTML = html; emojis($('#app')); pintarCabecera();
   window.scrollTo(0, clave === RUTA_PREV ? y : 0); RUTA_PREV = clave;
   tick(true);
