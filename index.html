@@ -251,6 +251,11 @@ img.emoji{height:1em;width:1em;margin:0 .05em 0 .1em;vertical-align:-.12em}
 .buena .nm{font-weight:800;font-size:16.5px;margin:6px 0;min-height:42px}
 .buena.tope{opacity:.5}
 .corazones{font-size:22px;letter-spacing:2px}
+.dia .prep{background:var(--gold-soft);border-radius:8px;padding:5px 7px;margin-top:6px;font-size:13.5px}
+.dia .prep .k{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.dia .prep div{padding:2px 0;cursor:pointer}
+.dia .prep .hecho{text-decoration:line-through;color:var(--muted)}
+.dia .masprep{border:0;background:none;color:var(--muted);font-size:13px;padding:4px 0;text-align:left;cursor:pointer}
 #toasts{position:fixed;left:0;right:0;bottom:24px;z-index:70;text-align:center;pointer-events:none}
 .toast{display:inline-block;background:#1f2937;color:#fff;border-radius:16px;padding:13px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);margin-top:8px;max-width:90%}
 .confeti{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:65;overflow:hidden}
@@ -1104,6 +1109,17 @@ function paraManana(m) {
   return '<div class="preparar"><div class="row ent"><b>Para dejar preparado</b><button class="btn sec mini" onclick="anadirPreparar(\'' + m + '\')">+ Añadir</button></div>' +
     l.map(function (t) { return '<div>' + t + '</div>'; }).join('') + mios + '</div>';
 }
+// lo que hay que preparar para el día f, en corto (vista Semana)
+function prepararDia(f) {
+  var items = [], sig = menuDe(sumarDias(f, 1));
+  if (sig.cong) items.push('<div>❄️ Sacar del congelador para mañana</div>');
+  eventosDe(f).forEach(function (e) { if (!e.n) return; var n = e.n.replace(/\s+/g, ' ').trim(); if (n.length > 70) n = n.slice(0, 67) + '…';
+    items.push('<div onclick="verEvento(' + (CAL.eventos || []).indexOf(e) + ')">📝 ' + esc(n) + '</div>'); });
+  var ap = (S.preparar || {})[f] || {};
+  Object.keys(ap).sort(function (a, b) { return (ap[a].ts || 0) - (ap[b].ts || 0); }).forEach(function (k) { var a = ap[k];
+    items.push('<div class="' + (a.hecho ? 'hecho' : '') + '" onclick="escribir(\'preparar/' + f + '/' + k + '/hecho\',' + (a.hecho ? 'null' : 'true') + ')">' + (a.hecho ? '✅' : '⬜') + ' ' + esc(a.t) + '</div>'); });
+  return (items.length ? '<div class="prep"><span class="k">Preparar</span>' + items.join('') + '</div>' : '') + '<button class="masprep" onclick="anadirPreparar(\'' + f + '\')">+ preparar</button>';
+}
 function anadirPreparar(f) {
   abrirModal('<h2>📝 Para preparar · ' + fechaBonita(f) + '</h2><input id="prepTxt" placeholder="Ej.: Meter el chándal en la mochila de Hugo" onkeydown="if(event.key===\'Enter\')guardarPreparar(\'' + f + '\')">' +
     '<label class="campo" style="margin-top:10px">Día<input type="date" id="prepDia" value="' + f + '"></label>' +
@@ -1238,7 +1254,8 @@ V.semana = function () {
     var d = sumarDias(h, i), m = menuDe(d), ev = eventosDe(d);
     var padres = m.modo === 'fuera' ? 'Fuera' : m.padres ? (m.modo === 'tupper' ? '🥡 ' : '') + esc(m.padres) + (m.cong ? ' ❄️' : '') : (!m.cole && m.comida ? 'Con los niños' : '—');
     html += '<div class="dia ' + (i === 0 ? 'hoy' : '') + '"><div class="cab">' + (i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIAS_LARGO[dsem(d) - 1]) + ' <span class="muted">' + aFecha(d).getDate() + '</span></div><div class="evs">' +
-      (ev.length ? ev.map(function (e) { return '<div class="evm" style="cursor:pointer;border-color:' + esc(e.col || 'var(--pri)') + '" onclick="verEvento(' + (CAL.eventos || []).indexOf(e) + ')">' + (e.d ? '' : '<b>' + horaDe(e.i) + '</b> ') + esc(e.t || '') + (e.n || e.l ? ' <span class="muted">·' + (e.l ? '📍' : '') + (e.n ? '📝' : '') + '</span>' : '') + '</div>'; }).join('') : '<div class="muted peq">—</div>') + '</div>' +
+      (ev.length ? ev.map(function (e) { return '<div class="evm" style="cursor:pointer;border-color:' + esc(e.col || 'var(--pri)') + '" onclick="verEvento(' + (CAL.eventos || []).indexOf(e) + ')">' + (e.d ? '' : '<b>' + horaDe(e.i) + '</b> ') + esc(e.t || '') + (e.n || e.l ? ' <span class="muted">·' + (e.l ? '📍' : '') + (e.n ? '📝' : '') + '</span>' : '') + '</div>'; }).join('') : '<div class="muted peq">—</div>') +
+      prepararDia(d) + '</div>' +
       '<div class="com"><div style="background:var(--pri-soft);padding:4px 6px"><span class="k">' + (m.cole ? 'Niños · cole' : 'Niños · casa') + '</span>' + esc(m.cole || m.comida || '—') + '</div>' +
       '<div style="background:var(--gold-soft);padding:4px 6px;margin-top:4px"><span class="k">' + esc(nombrePadres()) + '</span>' + padres + '</div>' +
       '<div style="background:var(--acc-soft);padding:4px 6px;margin-top:4px"><span class="k">Cena</span>' + (m.primero ? esc(m.primero) + ' + ' : '') + esc(m.cena || '—') + '</div></div></div>';
