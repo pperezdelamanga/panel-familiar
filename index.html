@@ -306,7 +306,7 @@ var NIVELES = [[0, 'Novato', '🐣'], [150, 'Ayudante', '🧹'], [400, 'Manitas'
 var TIPOS_ESTUDIO = { deberes: ['📝', 'Deberes'], lectura: ['📖', 'Lectura'], papel: ['✏️', 'Estudio en papel'], otro: ['🧩', 'Otro estudio'] };
 var TEMAS = [['salvia', 'Salvia', '#6b8f71'], ['terracota', 'Terracota', '#a8694f'], ['arena', 'Arena', '#957a5c'], ['cielo', 'Azul empolvado', '#6a89a6'], ['malva', 'Malva', '#8c7799'], ['noche', 'Noche (oscuro)', '#272b28']];
 function temaActual() { var t = cfg().tema; return TEMAS.some(function (x) { return x[0] === t; }) ? t : 'salvia'; }
-var ECO_DEF = { topeConsolaLab: 45, topeConsolaFin: 90, xpMinEstudio: 1, topeEstudio: 45, minSesion: 5, tasaSaber: 0.5, topeSaber: 40, metaSemanal: 500, bonoMeta: 40, diaSiguiente: false, autoAprobar: false, ruletaBloquea: true };
+var ECO_DEF = { topeConsolaLab: 0, topeConsolaFin: 60, topeConsolaVac: 45, topeOrdenador: 30, diasOrdenador: [2, 3], xpMinEstudio: 1, topeEstudio: 45, minSesion: 5, tasaSaber: 0.5, topeSaber: 40, metaSemanal: 500, bonoMeta: 40, diaSiguiente: false, autoAprobar: false, ruletaBloquea: true };
 
 /* ---------------- utilidades ---------------- */
 function $(s) { return document.querySelector(s); }
@@ -372,6 +372,8 @@ function semilla() {
     },
     tareas: {
       'cama': T('Hacer la cama', '🛏️', 5, AMBOS, 'diaria', TODOS, 'manana'),
+      'leer-dario': T('Leer 20 minutos', '📖', 15, ['dario'], 'diaria', TODOS, 'tarde'),
+      'leer-hugo': T('Leer 10 minutos', '📖', 10, ['hugo'], 'diaria', TODOS, 'tarde'),
       'mochila': T('Preparar la mochila para mañana', '🎒', 5, AMBOS, 'diaria', [7, 1, 2, 3, 4], 'noche'),
       'mesa': T('Poner o quitar la mesa', '🍽️', 8, AMBOS, 'diaria', TODOS, 'noche'),
       'cesto': T('Ropa sucia al cesto', '🧺', 3, AMBOS, 'diaria', TODOS, 'noche'),
@@ -591,7 +593,21 @@ function saberConv(nid) {
   Object.keys(d).forEach(function (f) { if (f >= desde) { var v = Math.min(e.topeSaber, Math.floor((d[f] || 0) * e.tasaSaber)); if (v > 0) r[f] = v; } });
   return r;
 }
-function topeConsolaHoy() { var e = eco(); return diaLibre(hoy()) ? e.topeConsolaFin : e.topeConsolaLab; }
+var FESTIVOS = ['2026-12-25', '2027-01-01', '2027-01-06']; // festivos nacionales de estas vacaciones (más los que marquéis)
+function tipoDia(f) {
+  if (dsem(f) >= 6) return 'finde';
+  var c = ((S.comidas || {}).cole || {})[f];
+  if (c && c.sin) return c.festivo || FESTIVOS.indexOf(f) >= 0 ? 'festivo' : 'vacaciones';
+  return FESTIVOS.indexOf(f) >= 0 ? 'festivo' : 'cole';
+}
+var NOMBRE_DIA = { finde: 'fin de semana', festivo: 'festivo', vacaciones: 'vacaciones', cole: 'día de cole' };
+// máximo de consola JUGADA al día según el tipo de día
+function esDiaOrdenador(f) { return tipoDia(f) === 'cole' && incluye(eco().diasOrdenador, dsem(f)); }
+function topeConsolaHoy() { var e = eco(), h = hoy(), t = tipoDia(h); return t === 'finde' || t === 'festivo' ? e.topeConsolaFin : t === 'vacaciones' ? e.topeConsolaVac : esDiaOrdenador(h) ? e.topeOrdenador : e.topeConsolaLab; }
+function quedaHoy(nid) { return Math.max(0, topeConsolaHoy() - (((S.consola || {})[nid] || {})[hoy()] || 0)); }
+function pantallaHoy() { return esDiaOrdenador(hoy()) ? 'ordenador' : 'consola'; }
+function jugadoHoy(nid) { var j = (((S.consola || {})[nid] || {})[hoy()] || 0), c = (S.cronoConsola || {})[nid]; if (c) j += Math.min(c.min, Math.ceil((Date.now() - c.inicio) / 60000)); return j; }
+function puedeJugarHoy(nid) { return Math.max(0, Math.min(resumen(nid).consolaBanco, topeConsolaHoy() - (((S.consola || {})[nid] || {})[hoy()] || 0))); }
 function resumen(nid) {
   if (MEMO['r' + nid]) return MEMO['r' + nid];
   var h = hoy(), e = eco(), lun = lunes(h);
@@ -702,7 +718,7 @@ function canjear(nid, rid) {
   var rw = (S.recompensas || {})[rid]; if (!rw) return;
   var r = resumen(nid), tope = topeConsolaHoy();
   if (r.disponible < rw.coste) return toast('Te faltan ' + (rw.coste - r.disponible) + ' XP');
-  if (rw.tipo === 'consola' && r.consolaCanjeHoy + (+rw.minutos || 0) > tope) return toast('🎮 Hoy ya has canjeado ' + r.consolaCanjeHoy + ' de ' + tope + ' minutos de consola');
+  if (rw.tipo === 'consola' && r.consolaBanco + (+rw.minutos || 0) > quedaHoy(nid)) return toast(tope ? '🎮 Hoy solo puedes canjear lo que te da tiempo a jugar: ' + Math.max(0, quedaHoy(nid) - r.consolaBanco) + ' min más' : '🎒 Hoy hay cole: no hay consola');
   confirmar('<div style="font-size:60px">' + esc(rw.icono) + '</div>¿Canjear <b>' + esc(rw.nombre) + '</b> por <b>' + rw.coste + ' XP</b>?', function () {
     escribir('mov/' + nuevoId('m'), { nino: nid, tipo: 'canje', cat: rw.tipo, ref: rid, nombre: rw.nombre, icono: rw.icono, xp: -rw.coste, minutos: rw.tipo === 'consola' ? +rw.minutos : 0, fecha: hoy(), ts: Date.now(), estado: rw.tipo === 'consola' ? 'aprobado' : 'pendiente' });
     confeti(); sonido('fiesta');
@@ -712,7 +728,8 @@ function canjear(nid, rid) {
 function empezarConsola(nid) {
   var r = resumen(nid); if (r.consolaBanco <= 0 || (S.cronoConsola || {})[nid]) return;
   if (consolaBloqueada(nid)) return toast('🔒 Primero, la tarea del día de la ruleta');
-  escribir('cronoConsola/' + nid, { inicio: Date.now(), min: r.consolaBanco }); sonido('ok');
+  var min = puedeJugarHoy(nid); if (min <= 0) return toast('🎮 Por hoy ya has jugado el máximo (' + topeConsolaHoy() + ' min). ¡Mañana más!');
+  escribir('cronoConsola/' + nid, { inicio: Date.now(), min: min }); sonido('ok');
 }
 function pararConsola(nid, fin) {
   var c = (S.cronoConsola || {})[nid]; if (!c) return;
@@ -720,7 +737,8 @@ function pararConsola(nid, fin) {
   cambios['consola/' + nid + '/' + h] = (((S.consola || {})[nid] || {})[h] || 0) + usados;
   cambios['cronoConsola/' + nid] = null;
   actualizar(cambios);
-  if (fin) { sonido('alarma'); var n = ninos()[nid] || {}; abrirModal('<div style="text-align:center"><div style="font-size:80px">⏰</div><h2>¡Se acabó el tiempo de consola de ' + esc(n.nombre || '') + '!</h2><p class="muted">Guarda la partida y apaga la consola.</p><button class="btn grande" onclick="cerrarModal()">Vale</button></div>'); }
+  if (fin) { sonido('alarma'); var n = ninos()[nid] || {}; abrirModal('<div style="text-align:center"><div style="font-size:80px">⏰</div><h2>¡Se acabó el tiempo de consola de ' + esc(n.nombre || '') + '!</h2><p class="muted">Guarda la partida y apaga la consola.</p><div class="row" style="justify-content:center"><button class="btn sec grande" onclick="cerrarModal()">Vale</button>' +
+    ((S.conducta || {})['parar-consola'] ? '<button class="btn acc grande" onclick="cerrarModal();buenaAccion(\'' + nid + '\',\'parar-consola\')">💛 ¡La he parado a tiempo!</button>' : '') + '</div></div>'); }
 }
 function cobrarMeta() {
   var ms = metaSemana(); if (ms.cobrada || ms.tot < ms.meta) return;
@@ -807,7 +825,7 @@ function ruletaInicial() {
   };
 }
 var GIRANDO = false;
-function diaLibre(f) { if (dsem(f) >= 6) return true; var c = ((S.comidas || {}).cole || {})[f]; return !!(c && c.sin); }
+function diaLibre(f) { return tipoDia(f) !== 'cole'; }
 function difDias(a, b) { return Math.round((aFecha(b) - aFecha(a)) / 864e5); }
 function tareaRuleta(nid, f) { return ((S.ruletaDia || {})[f] || {})[nid] || null; }
 function ultimaVez(nid, id, antesDe) {
@@ -912,9 +930,9 @@ function padresRuleta() {
     ids.map(function (id) { var t = rs[id]; return '<div class="fila" style="' + (t.activa === false ? 'opacity:.5' : '') + '"><span class="ic">' + esc(t.icono) + '</span><span class="tx"><b>' + esc(t.nombre) + '</b><small>' +
       (t.siempre ? 'Sale siempre' : 'Vuelve a salir ' + t.dias + ' días después') + ' · ' + Object.keys(t.para || {}).filter(function (n) { return t.para[n] && ninos()[n]; }).map(function (n) { return ninos()[n].nombre; }).join(' y ') + '</small></span><span class="bt"><span class="tag">+' + t.xp + ' XP</span><button class="btn sec mini" onclick="editarRuleta(\'' + id + '\')">Editar</button></span></div>'; }).join('') + '</div>';
   // días sin cole
-  var chips = ''; for (var i = 0; i < 21; i++) { var f = sumarDias(h, i); chips += '<span class="' + (diaLibre(f) ? 'libre' : '') + '">' + DIAS[dsem(f) - 1] + ' ' + aFecha(f).getDate() + '<br>' + (diaLibre(f) ? '🎡' : '🎒') + '</span>'; }
-  html += '<div class="card"><h3>📆 Días sin cole</h3><p class="muted peq" style="margin-top:0">🎡 = hay ruleta y la consola se desbloquea con la tarea del día. Los fines de semana siempre lo son; las vacaciones y festivos se comparten con el Menú familiar.</p><div class="dias14">' + chips + '</div>' +
-    '<div class="g3" style="margin-top:12px"><label>Desde<input type="date" id="scDe"></label><label>Hasta<input type="date" id="scA"></label><div class="row" style="align-items:flex-end"><button class="btn sec" onclick="marcarLibres(true)">Sin cole</button><button class="btn sec" onclick="marcarLibres(false)">Hay cole</button></div></div>' +
+  var chips = ''; for (var i = 0; i < 21; i++) { var f = sumarDias(h, i); var td = tipoDia(f); chips += '<span class="' + (td !== 'cole' ? 'libre' : '') + '" title="' + NOMBRE_DIA[td] + '">' + DIAS[dsem(f) - 1] + ' ' + aFecha(f).getDate() + '<br>' + { finde: '🎡', festivo: '🎉', vacaciones: '🎡', cole: '🎒' }[td] + '</span>'; }
+  html += '<div class="card"><h3>📆 Días sin cole</h3><p class="muted peq" style="margin-top:0">🎡 / 🎉 = hay ruleta y la consola se desbloquea con la tarea del día (🎉 festivo: máximo de fin de semana). Los fines de semana siempre lo son; las vacaciones y festivos se comparten con el Menú familiar.</p><div class="dias14">' + chips + '</div>' +
+    '<div class="g3" style="margin-top:12px"><label>Desde<input type="date" id="scDe"></label><label>Hasta<input type="date" id="scA"></label><div class="row" style="align-items:flex-end"><button class="btn sec" onclick="marcarLibres(true)">Vacaciones</button><button class="btn sec" onclick="marcarLibres(\'festivo\')">Festivo</button><button class="btn sec" onclick="marcarLibres(false)">Hay cole</button></div></div>' +
     '<div class="campo"><span>🔒 Bloquear la consola hasta que la tarea del día esté aprobada</span><input type="checkbox" ' + (eco().ruletaBloquea !== false ? 'checked' : '') + ' onchange="escribir(\'config/eco/ruletaBloquea\',this.checked)" style="width:26px"></div></div>';
   return html;
 }
@@ -933,8 +951,8 @@ function marcarLibres(libre) {
   var a = $('#scDe').value, b = $('#scA').value || a; if (!a) return toast('Elige las fechas');
   var u = {}, n = 0;
   for (var f = a; f <= b; f = sumarDias(f, 1)) { if (dsem(f) >= 6) continue; var c = ((S.comidas || {}).cole || {})[f];
-    if (libre) { u['comidas/cole/' + f] = { sin: true }; n++; } else if (c && c.sin) { u['comidas/cole/' + f] = null; n++; } }
-  actualizar(u); toast(n + ' días marcados como ' + (libre ? 'sin cole' : 'con cole'));
+    if (libre) { u['comidas/cole/' + f] = libre === 'festivo' ? { sin: true, festivo: true } : { sin: true }; n++; } else if (c && c.sin) { u['comidas/cole/' + f] = null; n++; } }
+  actualizar(u); toast(n + ' días marcados como ' + (libre === 'festivo' ? 'festivo' : libre ? 'vacaciones' : 'con cole'));
 }
 function editarRuleta(id) {
   var t = id ? (S.ruleta || {})[id] : RT('', '🧹', 15, false, 3);
@@ -967,7 +985,8 @@ function conductaInicial() {
     'espacio': CD('Dar su espacio a alguien que lo necesita', '🌿', 10, 2),
     'autorregular': CD('Buscar cómo calmarme cuando me enfado', '🧘', 15, 2),
     'perdon': CD('Pedir perdón y arreglarlo', '💬', 10, 2),
-    'compartir': CD('Compartir sin que me lo pidan', '🎁', 10, 2)
+    'compartir': CD('Compartir sin que me lo pidan', '🎁', 10, 2),
+    'parar-consola': CD('Parar la consola a tiempo', '⏰', 10, 1)
   };
 }
 function vecesHoy(nid, id) { var h = hoy(); return movs().filter(function (m) { return m.tipo === 'conducta' && m.nino === nid && m.ref === id && m.fecha === h && m.estado !== 'rechazado'; }).length; }
@@ -1180,17 +1199,18 @@ function etiquetaEstado(m) {
 }
 function ninoTienda(nid, r, n) {
   var e = eco(), cc = (S.cronoConsola || {})[nid], tope = topeConsolaHoy(), html = '';
-  html += '<div class="card"><h3>🎮 Mi banco de consola</h3>';
+  html += '<div class="card"><h3>' + (pantallaHoy() === 'ordenador' ? '🖥️ Mi banco de pantalla · hoy toca ordenador' : '🎮 Mi banco de consola') + '</h3>';
   if (cc) html += '<div class="timer js-consola" data-fin="' + (cc.inicio + cc.min * 60000) + '" data-nino="' + nid + '">--:--</div><div class="row" style="justify-content:center"><button class="btn sec grande" onclick="pararConsola(\'' + nid + '\')">⏸ Parar y guardar el resto</button></div>';
   else if (consolaBloqueada(nid)) html += '<div class="row ent"><span style="font-size:22px">🔒 <b>' + r.consolaBanco + ' minutos</b> guardados</span><button class="btn gold grande" onclick="ir(\'#/nino/' + nid + '/ruleta\')">🎡 Hacer la tarea del día</button></div><p class="muted peq">Hoy no hay cole: la consola se desbloquea cuando papá o mamá aprueben la tarea de la ruleta.</p>';
-  else html += '<div class="row ent"><span style="font-size:22px"><b>' + r.consolaBanco + ' minutos</b> guardados</span>' + (r.consolaBanco ? '<button class="btn acc grande" onclick="empezarConsola(\'' + nid + '\')">▶ Empezar a jugar</button>' : '') + '</div>';
-  html += '<p class="muted peq" style="margin-bottom:0">Hoy has canjeado ' + r.consolaCanjeHoy + ' de ' + tope + ' minutos (máximo ' + (diaLibre(hoy()) ? 'de día sin cole' : 'entre semana') + '). El reloj avisa cuando se acaba.</p></div>';
+  else { var pj = puedeJugarHoy(nid); html += '<div class="row ent"><span style="font-size:22px"><b>' + r.consolaBanco + ' minutos</b> guardados</span>' + (pj ? '<button class="btn acc grande" onclick="empezarConsola(\'' + nid + '\')">▶ Jugar ' + pj + ' min</button>' : r.consolaBanco ? '<span class="tag">máximo de hoy alcanzado</span>' : '') + '</div>'; }
+  html += '<p class="muted peq" style="margin-bottom:0">' + (tope ? 'Hoy (' + NOMBRE_DIA[tipoDia(hoy())] + ') se puede usar ' + (pantallaHoy() === 'ordenador' ? 'el ordenador' : 'la consola') + ' hasta <b>' + tope + ' min</b> · llevas ' + jugadoHoy(nid) + '. Solo puedes canjear los minutos que te da tiempo a usar hoy. El reloj avisa cuando se acaba.' :
+    '🎒 Hoy hay cole: no hay consola. ' + (eco().topeOrdenador ? 'El ordenador toca los ' + [1, 2, 3, 4, 5].filter(function (d) { return incluye(eco().diasOrdenador, d); }).map(function (d) { return DIAS_LARGO[d - 1]; }).join(' y ') + ' (' + eco().topeOrdenador + ' min). ' : '') + 'Los fines de semana, festivos y vacaciones podrás canjear y jugar.') + '</p></div>';
   if (e.diaSiguiente && r.hoyGan) html += '<div class="aviso">🌙 Los ' + r.hoyGan + ' XP que has ganado hoy podrás gastarlos mañana.</div>';
   var rs = S.recompensas || {}, ids = Object.keys(rs).filter(function (k) { var x = rs[k]; return x && x.activa !== false && (!x.para || x.para[nid]); }).sort(function (a, b) { return rs[a].coste - rs[b].coste; });
   html += '<h2>🎁 Canjear mis XP <span class="muted peq">(tienes ' + r.disponible + ')</span></h2><div class="grid-auto">' + ids.map(function (k) {
-    var x = rs[k], falta = x.coste - r.disponible, consolaLlena = x.tipo === 'consola' && r.consolaCanjeHoy + (+x.minutos || 0) > tope;
+    var x = rs[k], falta = x.coste - r.disponible, consolaLlena = x.tipo === 'consola' && r.consolaBanco + (+x.minutos || 0) > quedaHoy(nid);
     return '<div class="premio ' + (falta > 0 || consolaLlena ? 'no' : '') + '"><div class="ic">' + esc(x.icono) + '</div><div class="nm">' + esc(x.nombre) + '</div><div class="cs">' + x.coste + ' XP</div>' +
-      (falta > 0 ? '<span class="tag">te faltan ' + falta + '</span>' : consolaLlena ? '<span class="tag">tope de hoy</span>' : '<button class="btn acc" onclick="canjear(\'' + nid + '\',\'' + k + '\')">Canjear</button>') + '</div>';
+      (falta > 0 ? '<span class="tag">te faltan ' + falta + '</span>' : consolaLlena ? '<span class="tag">' + (tope ? 'hoy no cabe' : 'hoy no hay consola') + '</span>' : '<button class="btn acc" onclick="canjear(\'' + nid + '\',\'' + k + '\')">Canjear</button>') + '</div>';
   }).join('') + '</div>';
   var planes = movs().filter(function (m) { return m.nino === nid && m.tipo === 'canje' && m.cat !== 'consola' && m.estado === 'pendiente'; });
   if (planes.length) html += '<h2>🗓️ Planes por disfrutar</h2><div class="card">' + planes.map(function (m) {
@@ -1366,8 +1386,10 @@ function guardarPremio(id) {
   cerrarModal(); toast('Recompensa guardada');
 }
 var CAMPOS_ECO = [
-  ['topeConsolaLab', '🎮 Máximo de consola que se puede canjear al día, de lunes a viernes (min)'],
-  ['topeConsolaFin', '🎮 Máximo de consola que se puede canjear al día, sábado y domingo (min)'],
+  ['topeConsolaLab', '🎮 Máximo de consola al día, días de cole (min, 0 = sin consola)'],
+  ['topeOrdenador', '🖥️ Ordenador en días de cole: minutos (martes y miércoles)'],
+  ['topeConsolaFin', '🎮 Máximo de consola al día, fines de semana y festivos (min)'],
+  ['topeConsolaVac', '🎮 Máximo de consola al día, vacaciones (min)'],
   ['xpMinEstudio', '⏱️ XP por cada minuto de estudio con el cronómetro'],
   ['topeEstudio', '⏱️ Máximo de XP al día con el cronómetro'],
   ['minSesion', '⏱️ Minutos mínimos para que una sesión cuente'],
@@ -1481,7 +1503,22 @@ function pedirRender() {
   setTimeout(function () { RENDER_PEND = false; if (MODAL_ABIERTO || escribiendo() || GIRANDO) { RENDER_DIFERIDO = true; pintarCabecera(); return; } render(); }, 40);
 }
 document.addEventListener('focusout', function () { setTimeout(function () { if (RENDER_DIFERIDO && !MODAL_ABIERTO && !escribiendo()) render(); }, 80); });
+var MIGRADO = false;
+function migrar() {
+  if (MIGRADO || ESTADO !== 'ok' || !S.config) return; MIGRADO = true;
+  var u = {}, e = S.config.eco || {}, t = S.tareas || {};
+  if (e.topeConsolaVac == null) { u['config/eco/topeConsolaFin'] = 60; u['config/eco/topeConsolaVac'] = 45; }
+  if (e.topeOrdenador == null) { u['config/eco/topeConsolaLab'] = 0; u['config/eco/topeOrdenador'] = 30; u['config/eco/diasOrdenador'] = [2, 3]; }
+  if (S.conducta && !S.conducta['parar-consola'] && !S.config.migParar) { u['conducta/parar-consola'] = CD('Parar la consola a tiempo', '⏰', 10, 1); u['config/migParar'] = true; }
+  if (!S.config.migLectura) {
+    if (!t['leer-dario']) u['tareas/leer-dario'] = T('Leer 20 minutos', '📖', 15, ['dario'], 'diaria', TODOS, 'tarde');
+    if (!t['leer-hugo']) u['tareas/leer-hugo'] = T('Leer 10 minutos', '📖', 10, ['hugo'], 'diaria', TODOS, 'tarde');
+    u['config/migLectura'] = true;
+  }
+  if (Object.keys(u).length) setTimeout(function () { actualizar(u); }, 0);
+}
 function render() {
+  migrar();
   MEMO = {}; RENDER_DIFERIDO = false;
   var r = ruta(), clave = r.join('/'), y = window.pageYOffset, html, nid = r[0] === 'nino' ? r[1] : null;
   if (ESTADO !== 'ok' && !(ESTADO === 'conectando' && S.config)) html = V.acceso();
