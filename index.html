@@ -230,6 +230,20 @@ table.hist td,table.hist th{padding:7px 8px;border-bottom:1px solid var(--line);
 @-webkit-keyframes sacude{25%{-webkit-transform:translateX(-10px)}75%{-webkit-transform:translateX(10px)}}
 @keyframes sacude{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 img.emoji{height:1em;width:1em;margin:0 .05em 0 .1em;vertical-align:-.12em}
+.ruleta-zona{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+.ruleta-wrap{position:relative;width:340px;height:340px;margin:10px 24px}
+.ruleta-wrap .flecha{position:absolute;left:50%;top:-14px;margin-left:-18px;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:30px solid var(--pri-d);z-index:3}
+.ruleta{position:absolute;top:0;left:0;width:340px;height:340px;border-radius:50%;box-shadow:0 0 0 8px var(--card),0 0 0 11px var(--line),0 10px 30px rgba(0,0,0,.12);overflow:hidden}
+.ruleta .lab{position:absolute;left:50%;top:0;width:70px;margin-left:-35px;height:50%;-webkit-transform-origin:50% 100%;transform-origin:50% 100%;text-align:center;padding-top:16px;font-size:34px;line-height:1}
+.ruleta-centro{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:2;display:flex;align-items:center;justify-content:center;font-size:30px}
+.leyenda{max-width:380px}
+.leyenda div{padding:5px 0;font-size:17px}
+.resultado{text-align:center;padding:10px}
+.resultado .ic{font-size:90px;line-height:1.1}
+.resultado .nm{font-size:28px;font-weight:800;margin:8px 0}
+.dias14{display:flex;flex-wrap:wrap;margin:-3px}
+.dias14 span{margin:3px;padding:6px 8px;border-radius:10px;font-size:13px;font-weight:700;text-align:center;min-width:54px;background:var(--pri-soft)}
+.dias14 span.libre{background:var(--gold-soft)}
 #toasts{position:fixed;left:0;right:0;bottom:24px;z-index:70;text-align:center;pointer-events:none}
 .toast{display:inline-block;background:#1f2937;color:#fff;border-radius:16px;padding:13px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);margin-top:8px;max-width:90%}
 .confeti{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:65;overflow:hidden}
@@ -285,7 +299,7 @@ var NIVELES = [[0, 'Novato', '🐣'], [150, 'Ayudante', '🧹'], [400, 'Manitas'
 var TIPOS_ESTUDIO = { deberes: ['📝', 'Deberes'], lectura: ['📖', 'Lectura'], papel: ['✏️', 'Estudio en papel'], otro: ['🧩', 'Otro estudio'] };
 var TEMAS = [['salvia', 'Salvia', '#6b8f71'], ['terracota', 'Terracota', '#a8694f'], ['arena', 'Arena', '#957a5c'], ['cielo', 'Azul empolvado', '#6a89a6'], ['malva', 'Malva', '#8c7799'], ['noche', 'Noche (oscuro)', '#272b28']];
 function temaActual() { var t = cfg().tema; return TEMAS.some(function (x) { return x[0] === t; }) ? t : 'salvia'; }
-var ECO_DEF = { topeConsolaLab: 45, topeConsolaFin: 90, xpMinEstudio: 1, topeEstudio: 45, minSesion: 5, tasaSaber: 0.5, topeSaber: 40, metaSemanal: 500, bonoMeta: 40, diaSiguiente: false, autoAprobar: false };
+var ECO_DEF = { topeConsolaLab: 45, topeConsolaFin: 90, xpMinEstudio: 1, topeEstudio: 45, minSesion: 5, tasaSaber: 0.5, topeSaber: 40, metaSemanal: 500, bonoMeta: 40, diaSiguiente: false, autoAprobar: false, ruletaBloquea: true };
 
 /* ---------------- utilidades ---------------- */
 function $(s) { return document.querySelector(s); }
@@ -400,6 +414,7 @@ var S = lsLeer(LS, {}) || {};
 var FB = null, ESTADO = LOCAL ? 'ok' : 'conectando', ONLINE = !LOCAL, ERROR_FB = '';
 var MEMO = {};
 if (LOCAL && !S.config) { S = semilla(); lsGuardar(LS, S); }
+if (LOCAL && !S.ruleta) { S.ruleta = ruletaInicial(); lsGuardar(LS, S); }
 
 function guardarLocal() { lsGuardar(LS, S); }
 function ponerEnRuta(obj, ruta, v) {
@@ -449,7 +464,7 @@ function iniciarFirebase() {
           var v = sn.val();
           ESTADO = 'ok';
           if (!v || !v.config) { var s = semilla(); if (v) { for (var k in v) s[k] = v[k]; } S = s; FB.db.ref('hogar').update(limpio(s)).catch(errorGuardar); }
-          else S = v;
+          else { S = v; if (!v.ruleta) FB.db.ref('hogar/ruleta').set(ruletaInicial()).catch(errorGuardar); }
           guardarLocal(); pedirRender();
         }, function (err) { console.warn(err); ESTADO = 'sinpermiso'; render(); });
       });
@@ -568,7 +583,7 @@ function saberConv(nid) {
   Object.keys(d).forEach(function (f) { if (f >= desde) { var v = Math.min(e.topeSaber, Math.floor((d[f] || 0) * e.tasaSaber)); if (v > 0) r[f] = v; } });
   return r;
 }
-function topeConsolaHoy() { var e = eco(); return dsem(hoy()) >= 6 ? e.topeConsolaFin : e.topeConsolaLab; }
+function topeConsolaHoy() { var e = eco(); return diaLibre(hoy()) ? e.topeConsolaFin : e.topeConsolaLab; }
 function resumen(nid) {
   if (MEMO['r' + nid]) return MEMO['r' + nid];
   var h = hoy(), e = eco(), lun = lunes(h);
@@ -581,7 +596,7 @@ function resumen(nid) {
       if (m.fecha >= lun) r.semana += m.xp;
       if (m.tipo === 'meta') r.metas++;
     }
-    if (m.tipo === 'tarea' && m.estado === 'aprobado') { r.tareasTotal++; r.diasTarea[m.fecha] = 1; }
+    if ((m.tipo === 'tarea' || m.tipo === 'ruleta') && m.estado === 'aprobado') { r.tareasTotal++; r.diasTarea[m.fecha] = 1; }
     if (m.xp > 0 && m.estado === 'pendiente') { r.pendXP += m.xp; r.pendientes++; }
     if (m.tipo === 'estudio' && m.estado !== 'rechazado' && m.fecha === h) r.estudioXPHoy += m.xp || 0;
     if (m.tipo === 'estudio' && m.estado === 'aprobado') { r.estudioMin += m.minutos || 0; if (m.fecha === h) r.estudioHoy += m.minutos || 0; }
@@ -685,6 +700,7 @@ function canjear(nid, rid) {
 }
 function empezarConsola(nid) {
   var r = resumen(nid); if (r.consolaBanco <= 0 || (S.cronoConsola || {})[nid]) return;
+  if (consolaBloqueada(nid)) return toast('🔒 Primero, la tarea del día de la ruleta');
   escribir('cronoConsola/' + nid, { inicio: Date.now(), min: r.consolaBanco }); sonido('ok');
 }
 function pararConsola(nid, fin) {
@@ -757,6 +773,174 @@ function confirmar(html, cb, si) {
   abrirModal('<div style="text-align:center;font-size:20px">' + html + '</div><div class="row fin" style="justify-content:center"><button class="btn sec grande" onclick="cerrarModal()">No</button><button class="btn acc grande" onclick="var c=CONF_CB;CONF_CB=null;cerrarModal();c&&c()">' + esc(si || 'Sí') + '</button></div>');
 }
 $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal' && !PIN_CB) cerrarModal(); });
+
+/* =================== RULETA DE LA TAREA DEL DÍA ===================
+   Días sin cole (fines de semana, festivos y vacaciones): cada niño gira la ruleta y le toca una tarea.
+   Hasta que esa tarea está aprobada, el banco de consola está bloqueado.
+     ruleta/{id}               catálogo: {nombre, icono, xp, para, siempre, dias, activa}
+                               siempre: true → sale todos los días; si no, vuelve a salir «dias» días después
+     ruletaDia/{fecha}/{niño}  lo que le tocó: {id, nombre, icono, xp, ts}
+     ruletaTrucos/{fecha}/{niño|todos} = id   tarea trucada para ese día
+   Los días sin cole se leen del menú (comidas/cole/{fecha}.sin), compartidos con la app Menú familiar. */
+function RT(nombre, icono, xp, siempre, dias) { return { nombre: nombre, icono: icono, xp: xp, para: { dario: true, hugo: true }, siempre: siempre, dias: dias || 0, activa: true }; }
+function ruletaInicial() {
+  return {
+    'seccion': RT('Ordenar una sección de tu habitación', '🧸', 15, true),
+    'polvo': RT('Limpiar el polvo de tu habitación', '✨', 15, false, 3),
+    'sabanas': RT('Cambiar las sábanas', '🛏️', 20, false, 7),
+    'armario': RT('Ordenar tu cajón o tu parte del armario', '👕', 15, false, 4),
+    'cocina': RT('Ayudar a preparar la comida', '👨‍🍳', 20, true),
+    'salon': RT('Recoger y ordenar los juguetes del salón', '🧩', 10, true),
+    'bano': RT('Limpiar el lavabo y el espejo del baño', '🧽', 20, false, 4),
+    'colada': RT('Ayudar a tender o doblar la colada', '🧺', 15, false, 3)
+  };
+}
+var GIRANDO = false;
+function diaLibre(f) { if (dsem(f) >= 6) return true; var c = ((S.comidas || {}).cole || {})[f]; return !!(c && c.sin); }
+function difDias(a, b) { return Math.round((aFecha(b) - aFecha(a)) / 864e5); }
+function tareaRuleta(nid, f) { return ((S.ruletaDia || {})[f] || {})[nid] || null; }
+function ultimaVez(nid, id, antesDe) {
+  var u = ''; Object.keys(S.ruletaDia || {}).forEach(function (f) { var x = S.ruletaDia[f][nid]; if (f < antesDe && x && x.id === id && f > u) u = f; }); return u;
+}
+function opcionesRuleta(nid, f) {
+  var rs = S.ruleta || {};
+  return Object.keys(rs).filter(function (id) {
+    var t = rs[id]; if (!t || t.activa === false || !(t.para && t.para[nid])) return false;
+    if (t.siempre) return true;
+    var u = ultimaVez(nid, id, f); return !u || difDias(u, f) >= (+t.dias || 1);
+  }).sort(function (a, b) { return a < b ? -1 : 1; });
+}
+function movRuleta(nid, f) { return movs().filter(function (m) { return m.tipo === 'ruleta' && m.nino === nid && m.fecha === f && m.estado !== 'rechazado'; })[0] || null; }
+function ruletaAprobada(nid, f) { var m = movRuleta(nid, f); return !!(m && m.estado === 'aprobado'); }
+function consolaBloqueada(nid) {
+  var h = hoy(); return eco().ruletaBloquea !== false && diaLibre(h) && opcionesRuleta(nid, h).length > 0 && !ruletaAprobada(nid, h);
+}
+function trucoDe(nid, f) { var t = (S.ruletaTrucos || {})[f] || {}; var id = t[nid] || t.todos; return id && (S.ruleta || {})[id] ? id : null; }
+function estadoRuletaTag(nid) {
+  var h = hoy(); if (!diaLibre(h) || !opcionesRuleta(nid, h).length) return '';
+  var t = tareaRuleta(nid, h), m = movRuleta(nid, h);
+  if (!t) return '<span class="tag gold">🎡 sin girar</span>';
+  if (m && m.estado === 'aprobado') return '<span class="tag ok">🎡 hecha</span>';
+  return '<span class="tag gold">🎡 ' + esc(t.icono) + ' ' + (m ? 'por revisar' : 'pendiente') + '</span>';
+}
+function ninoRuleta(nid, r, n) {
+  var h = hoy(), t = tareaRuleta(nid, h), m = movRuleta(nid, h), html = '';
+  if (!diaLibre(h)) return '<div class="card">Hoy hay cole: la ruleta vuelve el próximo día sin cole. 🎒</div>';
+  if (t) {
+    var est;
+    if (!m) est = '<button class="btn acc grande" onclick="hechaRuleta(\'' + nid + '\')">¡Hecho!</button>';
+    else if (m.estado === 'pendiente') est = modoPadres() ? '<button class="btn ok grande" onclick="aprobar(\'' + m.id + '\',true)">✓ Aprobar</button> <button class="btn sec grande" onclick="aprobar(\'' + m.id + '\',false)">✗ Que lo repita</button>' :
+      '<span class="tag gold" style="font-size:18px;padding:8px 16px">⏳ Esperando a que papá o mamá lo revisen</span><br><button class="btn sec mini" style="margin-top:10px" onclick="deshacer(\'' + m.id + '\')">Deshacer</button>';
+    else est = '<div style="font-size:22px;font-weight:800;color:var(--ok)">✅ ¡Tarea hecha! +' + m.xp + ' XP</div><div style="font-size:19px;margin-top:6px">🎮 Consola desbloqueada (' + r.consolaBanco + ' min en tu banco)</div>';
+    return '<div class="card resultado"><div class="muted">Tu tarea de hoy es…</div><div class="ic">' + esc(t.icono) + '</div><div class="nm">' + esc(t.nombre) +
+      (n.peque ? ' <button class="leer" onclick="hablar(' + esc(JSON.stringify(t.nombre)) + ')">🔊</button>' : '') + '</div><div class="tag acc" style="font-size:16px">+' + t.xp + ' XP</div><div style="margin-top:18px">' + est + '</div></div>';
+  }
+  var ops = opcionesRuleta(nid, h), rs = S.ruleta || {};
+  if (!ops.length) return '<div class="card">Hoy la ruleta no tiene tareas para ti. ¡Día libre! 🎈</div>';
+  var seg = 360 / ops.length, cols = ['var(--pri-soft)', 'var(--acc-soft)', 'var(--gold-soft)', 'var(--ok-soft)'];
+  if (ops.length % cols.length === 1 && ops.length > 1) cols = cols.slice(0, 3);
+  var grad = ops.map(function (id, i) { return cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg'; }).join(',');
+  html += '<div class="card"><div class="ruleta-zona"><div class="ruleta-wrap"><div class="flecha"></div><div class="ruleta" id="ruleta" style="background:conic-gradient(' + grad + ')">' +
+    ops.map(function (id, i) { return '<div class="lab" style="-webkit-transform:rotate(' + ((i + 0.5) * seg) + 'deg);transform:rotate(' + ((i + 0.5) * seg) + 'deg)">' + esc(rs[id].icono) + '</div>'; }).join('') +
+    '</div><div class="ruleta-centro">🎡</div></div><div class="leyenda"><h2 style="margin-top:0">Hoy no hay cole: ¡gira la ruleta!</h2><p class="muted" style="margin-top:0">Te tocará tu tarea del día. Cuando esté hecha y revisada, se desbloquea la consola.</p>' +
+    ops.map(function (id) { return '<div>' + esc(rs[id].icono) + ' ' + esc(rs[id].nombre) + ' <span class="muted peq">+' + rs[id].xp + '</span></div>'; }).join('') +
+    '<div style="margin-top:16px"><button class="btn acc grande" id="btnGirar" onclick="girarRuleta(\'' + nid + '\')">🎡 ¡Girar!</button></div></div></div></div>';
+  return html;
+}
+function girarRuleta(nid) {
+  var h = hoy(); if (GIRANDO || tareaRuleta(nid, h)) return;
+  var ops = opcionesRuleta(nid, h), rs = S.ruleta || {}, truco = trucoDe(nid, h);
+  if (!ops.length) return;
+  var idx = truco ? ops.indexOf(truco) : Math.floor(Math.random() * ops.length);
+  if (idx < 0) idx = Math.floor(Math.random() * ops.length); // (no debería pasar: el truco siempre está en la lista)
+  var id = truco || ops[idx], seg = 360 / ops.length, centro = (idx + 0.5) * seg;
+  var giro = 360 * 6 + (360 - centro) + (Math.random() - 0.5) * seg * 0.6;
+  var el = $('#ruleta'), b = $('#btnGirar'); if (b) b.disabled = true;
+  GIRANDO = true; sonido('ok');
+  el.style.webkitTransition = el.style.transition = 'transform 4.6s cubic-bezier(.15,.7,.15,1)';
+  el.style.webkitTransform = el.style.transform = 'rotate(' + giro + 'deg)';
+  setTimeout(function () {
+    GIRANDO = false; var t = rs[id];
+    escribir('ruletaDia/' + h + '/' + nid, { id: id, nombre: t.nombre, icono: t.icono, xp: +t.xp || 0, ts: Date.now(), truco: truco ? true : null });
+    confeti([t.icono, '⭐', '✨']); sonido('fiesta');
+    if ((ninos()[nid] || {}).peque) hablar('Te ha tocado: ' + t.nombre);
+    render();
+  }, 4800);
+}
+// los trucos tienen que poder salir aunque la tarea esté «descansando»
+var _opcionesRuleta = opcionesRuleta;
+opcionesRuleta = function (nid, f) { var o = _opcionesRuleta(nid, f), t = trucoDe(nid, f); if (t && o.indexOf(t) < 0 && (S.ruleta[t].para || {})[nid]) o.push(t); return o; };
+function hechaRuleta(nid) {
+  var h = hoy(), t = tareaRuleta(nid, h); if (!t || movRuleta(nid, h)) return;
+  var auto = eco().autoAprobar;
+  escribir('mov/' + nuevoId('m'), { nino: nid, tipo: 'ruleta', ref: t.id, nombre: '🎡 ' + t.nombre, icono: t.icono, xp: t.xp, fecha: h, ts: Date.now(), estado: auto ? 'aprobado' : 'pendiente' });
+  sonido('ok'); confeti(['⭐', '✨', '💫']); toast(auto ? '🎮 ¡Consola desbloqueada!' : '⏳ ¡Bien! Ahora papá o mamá lo revisan');
+}
+
+/* ---- panel de padres: ruleta ---- */
+function padresRuleta() {
+  var h = hoy(), rs = S.ruleta || {}, ids = Object.keys(rs).sort(function (a, b) { return (rs[a].nombre || '').localeCompare(rs[b].nombre || ''); }), html = '';
+  // hoy
+  html += '<div class="card"><h3>Hoy · ' + fechaBonita(h) + ' <span class="tag ' + (diaLibre(h) ? 'gold">día sin cole' : '">día de cole') + '</span></h3>' + ninosIds().map(function (nid) {
+    var n = ninos()[nid], t = tareaRuleta(nid, h), m = movRuleta(nid, h);
+    return '<div class="fila"><span class="ic">' + avatar(n, 'fotito') + '</span><span class="tx"><b>' + esc(n.nombre) + '</b><small>' + (!diaLibre(h) ? 'Hoy hay cole: no hay ruleta' : !t ? 'Todavía no ha girado' + (trucoDe(nid, h) ? ' · 🎩 trucada: ' + esc(rs[trucoDe(nid, h)].nombre) : '') :
+      esc(t.icono + ' ' + t.nombre) + (t.truco ? ' 🎩' : '') + ' · ' + (!m ? 'sin hacer' : m.estado === 'aprobado' ? '✅ aprobada' : '⏳ por revisar')) + '</small></span><span class="bt">' +
+      (m && m.estado === 'pendiente' ? '<button class="btn ok mini" onclick="aprobar(\'' + m.id + '\',true)">✓ Aprobar</button>' : '') +
+      (t && !(m && m.estado === 'aprobado') ? '<button class="btn sec mini" onclick="reiniciarRuleta(\'' + nid + '\')">↺ Volver a girar</button>' : '') + '</span></div>';
+  }).join('') + '</div>';
+  // trucar
+  var tr = S.ruletaTrucos || {}, proximos = [];
+  Object.keys(tr).sort().forEach(function (f) { if (f >= h) Object.keys(tr[f]).forEach(function (k) { proximos.push({ f: f, k: k, id: tr[f][k] }); }); });
+  html += '<div class="card"><h3>🎩 Trucar la ruleta</h3><p class="muted peq" style="margin-top:0">La ruleta gira igual, pero se para en la tarea que elijas. Por ejemplo, el día que toca cambiar las sábanas.</p>' +
+    '<div class="g3"><label>Día<input type="date" id="trF" value="' + h + '"></label><label>Para<select id="trK"><option value="todos">Los dos</option>' + ninosIds().map(function (n) { return '<option value="' + n + '">' + esc(ninos()[n].nombre) + '</option>'; }).join('') + '</select></label>' +
+    '<label>Tarea<select id="trId">' + ids.map(function (id) { return '<option value="' + id + '">' + esc(rs[id].icono + ' ' + rs[id].nombre) + '</option>'; }).join('') + '</select></label></div>' +
+    '<div class="row fin"><button class="btn" onclick="guardarTruco()">Trucar</button></div>' +
+    (proximos.length ? proximos.map(function (p) { var t = rs[p.id] || {}; return '<div class="fila"><span class="ic">' + esc(t.icono || '❓') + '</span><span class="tx">' + esc(t.nombre || '(tarea borrada)') + '<small>' + fechaBonita(p.f, true) + ' · ' + (p.k === 'todos' ? 'los dos' : esc((ninos()[p.k] || {}).nombre || p.k)) + '</small></span><span class="bt"><button class="btn sec mini" onclick="escribir(\'ruletaTrucos/' + p.f + '/' + p.k + '\',null)">Quitar</button></span></div>'; }).join('') : '') + '</div>';
+  // catálogo
+  html += '<div class="card"><div class="row ent"><h3 style="margin:0">Tareas de la ruleta</h3><button class="btn" onclick="editarRuleta()">+ Nueva</button></div>' +
+    ids.map(function (id) { var t = rs[id]; return '<div class="fila" style="' + (t.activa === false ? 'opacity:.5' : '') + '"><span class="ic">' + esc(t.icono) + '</span><span class="tx"><b>' + esc(t.nombre) + '</b><small>' +
+      (t.siempre ? 'Sale siempre' : 'Vuelve a salir ' + t.dias + ' días después') + ' · ' + Object.keys(t.para || {}).filter(function (n) { return t.para[n] && ninos()[n]; }).map(function (n) { return ninos()[n].nombre; }).join(' y ') + '</small></span><span class="bt"><span class="tag">+' + t.xp + ' XP</span><button class="btn sec mini" onclick="editarRuleta(\'' + id + '\')">Editar</button></span></div>'; }).join('') + '</div>';
+  // días sin cole
+  var chips = ''; for (var i = 0; i < 21; i++) { var f = sumarDias(h, i); chips += '<span class="' + (diaLibre(f) ? 'libre' : '') + '">' + DIAS[dsem(f) - 1] + ' ' + aFecha(f).getDate() + '<br>' + (diaLibre(f) ? '🎡' : '🎒') + '</span>'; }
+  html += '<div class="card"><h3>📆 Días sin cole</h3><p class="muted peq" style="margin-top:0">🎡 = hay ruleta y la consola se desbloquea con la tarea del día. Los fines de semana siempre lo son; las vacaciones y festivos se comparten con el Menú familiar.</p><div class="dias14">' + chips + '</div>' +
+    '<div class="g3" style="margin-top:12px"><label>Desde<input type="date" id="scDe"></label><label>Hasta<input type="date" id="scA"></label><div class="row" style="align-items:flex-end"><button class="btn sec" onclick="marcarLibres(true)">Sin cole</button><button class="btn sec" onclick="marcarLibres(false)">Hay cole</button></div></div>' +
+    '<div class="campo"><span>🔒 Bloquear la consola hasta que la tarea del día esté aprobada</span><input type="checkbox" ' + (eco().ruletaBloquea !== false ? 'checked' : '') + ' onchange="escribir(\'config/eco/ruletaBloquea\',this.checked)" style="width:26px"></div></div>';
+  return html;
+}
+function reiniciarRuleta(nid) {
+  pedirPin(function () { var h = hoy(), m = movRuleta(nid, h), u = {}; u['ruletaDia/' + h + '/' + nid] = null; if (m) u['mov/' + m.id] = null; actualizar(u); toast('↺ Puede volver a girar'); });
+}
+function guardarTruco() {
+  var f = $('#trF').value, k = $('#trK').value, id = $('#trId').value; if (!f || !id) return toast('Elige día y tarea');
+  var u = {}; u['ruletaTrucos/' + f + '/' + k] = id;
+  if (k === 'todos') ninosIds().forEach(function (n) { u['ruletaTrucos/' + f + '/' + n] = null; });
+  actualizar(u);
+  var ya = ninosIds().filter(function (n) { return (k === 'todos' || k === n) && tareaRuleta(n, f); });
+  toast('🎩 Trucada' + (ya.length ? '. Ojo: ' + ya.map(function (n) { return ninos()[n].nombre; }).join(' y ') + ' ya giró ese día; usa «Volver a girar»' : ''));
+}
+function marcarLibres(libre) {
+  var a = $('#scDe').value, b = $('#scA').value || a; if (!a) return toast('Elige las fechas');
+  var u = {}, n = 0;
+  for (var f = a; f <= b; f = sumarDias(f, 1)) { if (dsem(f) >= 6) continue; var c = ((S.comidas || {}).cole || {})[f];
+    if (libre) { u['comidas/cole/' + f] = { sin: true }; n++; } else if (c && c.sin) { u['comidas/cole/' + f] = null; n++; } }
+  actualizar(u); toast(n + ' días marcados como ' + (libre ? 'sin cole' : 'con cole'));
+}
+function editarRuleta(id) {
+  var t = id ? (S.ruleta || {})[id] : RT('', '🧹', 15, false, 3);
+  abrirModal('<h2>' + (id ? 'Editar' : 'Nueva') + ' tarea de la ruleta</h2><label>Nombre<input id="rtN" value="' + esc(t.nombre) + '" placeholder="Ej.: Ordenar los libros"></label>' +
+    '<div class="g3"><label>Icono (emoji)<input id="rtI" value="' + esc(t.icono) + '"></label><label>XP<input id="rtX" type="number" min="0" value="' + (+t.xp || 0) + '"></label><label>Vuelve a salir a los<select id="rtD"><option value="0"' + (t.siempre ? ' selected' : '') + '>Sale siempre</option>' +
+    [1, 2, 3, 4, 5, 7, 10, 14].map(function (d) { return '<option value="' + d + '"' + (!t.siempre && +t.dias === d ? ' selected' : '') + '>' + d + ' día' + (d > 1 ? 's' : '') + '</option>'; }).join('') + '</select></label></div>' +
+    '<label>Para</label><div class="row">' + ninosIds().map(function (n) { return '<label class="chk"><input type="checkbox" class="rtP" value="' + n + '"' + (t.para && t.para[n] ? ' checked' : '') + '> ' + esc(ninos()[n].nombre) + '</label>'; }).join('') +
+    '<label class="chk"><input type="checkbox" id="rtA"' + (t.activa !== false ? ' checked' : '') + '> Activa</label></div>' +
+    '<div class="row fin">' + (id ? '<button class="btn bad" style="margin-right:auto" onclick="confirmar(\'¿Borrar esta tarea de la ruleta?\',function(){escribir(\'ruleta/' + id + '\',null)})">Borrar</button>' : '') + '<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarRuleta(\'' + (id || '') + '\')">Guardar</button></div>');
+}
+function guardarRuleta(id) {
+  var nombre = $('#rtN').value.trim(); if (!nombre) return toast('Ponle un nombre');
+  var para = {}; $$('.rtP').forEach(function (c) { if (c.checked) para[c.value] = true; }); if (!Object.keys(para).length) return toast('Elige para quién es');
+  var d = +$('#rtD').value;
+  escribir('ruleta/' + (id || idDeTexto(nombre).slice(0, 24) + '-' + Date.now().toString(36).slice(-3)), { nombre: nombre, icono: $('#rtI').value.trim() || '🧹', xp: Math.max(0, Math.round(num($('#rtX').value, 15))), para: para, siempre: d === 0, dias: d, activa: $('#rtA').checked });
+  cerrarModal(); toast('Tarea guardada');
+}
 
 /* =================== PANTALLAS =================== */
 var V = {};
@@ -831,8 +1015,8 @@ function tarjetaNino(nid) {
     '<div class="nom">' + esc(n.nombre) + ' <span class="tag">' + r.nivel.icono + ' ' + r.nivel.nombre + '</span></div>' +
     '<div class="bar" style="margin-top:8px"><i style="width:' + Math.round(hechas / Math.max(1, th.length) * 100) + '%"></i></div>' +
     '<div class="mini"><span>✅ ' + hechas + '/' + th.length + ' tareas</span><span>📚 ' + r.estudioHoy + ' min' + (r.saberHoyXP && !r.saberHayMin ? ' · 🧭 ' + r.saberHoyXP + ' XP' : '') + '</span><span>🔥 ' + r.racha + '</span>' +
-    (r.pendientes ? '<span>⏳ ' + r.pendientes + ' por revisar</span>' : '') + (cr ? '<span class="tag gold">⏱️ estudiando</span>' : '') + (cc ? '<span class="tag acc">🎮 jugando</span>' : '') + '</div></div>' +
-    '<div class="saldo"><span class="xp">' + r.disponible + '</span><small>XP</small><div class="cons">🎮 ' + r.consolaBanco + ' min</div></div></div>';
+    (r.pendientes ? '<span>⏳ ' + r.pendientes + ' por revisar</span>' : '') + (cr ? '<span class="tag gold">⏱️ estudiando</span>' : '') + (cc ? '<span class="tag acc">🎮 jugando</span>' : '') + estadoRuletaTag(nid) + '</div></div>' +
+    '<div class="saldo"><span class="xp">' + r.disponible + '</span><small>XP</small><div class="cons">' + (consolaBloqueada(nid) ? '🔒' : '🎮') + ' ' + r.consolaBanco + ' min</div></div></div>';
 }
 function tarjetaMeta(ms) {
   return '<div class="card"><h3>🤝 Misión familiar de la semana<span class="der">' + ms.tot + ' / ' + ms.meta + ' XP</span></h3>' +
@@ -843,9 +1027,10 @@ function tarjetaMeta(ms) {
 
 V.nino = function (nid, tab) {
   var n = ninos()[nid]; if (!n) return noEncontrado();
-  tab = tab || 'tareas'; var r = resumen(nid), nv = r.nivel;
-  var tabs = [['tareas', '✅ Tareas'], ['estudio', '📚 Estudio'], ['tienda', '🎁 Tienda'], ['logros', '🏅 Logros']];
-  var cuerpo = { tareas: ninoTareas, estudio: ninoEstudio, tienda: ninoTienda, logros: ninoLogros }[tab](nid, r, n);
+  var libre = diaLibre(hoy()) && opcionesRuleta(nid, hoy()).length > 0;
+  tab = tab || (libre && !ruletaAprobada(nid, hoy()) ? 'ruleta' : 'tareas'); var r = resumen(nid), nv = r.nivel;
+  var tabs = (libre ? [['ruleta', '🎡 Ruleta']] : []).concat([['tareas', '✅ Tareas'], ['estudio', '📚 Estudio'], ['tienda', '🎁 Tienda'], ['logros', '🏅 Logros']]);
+  var cuerpo = ({ ruleta: ninoRuleta, tareas: ninoTareas, estudio: ninoEstudio, tienda: ninoTienda, logros: ninoLogros }[tab] || ninoTareas)(nid, r, n);
   return '<div class="card"><div class="cabeza"><div class="av">' + avatar(n) + '</div><div class="datos"><h1 style="margin:0">' + esc(n.nombre) + '</h1>' +
     '<div class="nivel">' + nv.icono + ' ' + nv.nombre + (nv.siguiente ? ' <span class="muted peq">· ' + (nv.hasta - r.ganado) + ' XP para ' + nv.siguiente + '</span>' : '') + '</div>' +
     '<div class="bar" style="margin-top:8px;max-width:420px"><i style="width:' + nv.pct + '%"></i></div></div>' +
@@ -909,8 +1094,9 @@ function ninoTienda(nid, r, n) {
   var e = eco(), cc = (S.cronoConsola || {})[nid], tope = topeConsolaHoy(), html = '';
   html += '<div class="card"><h3>🎮 Mi banco de consola</h3>';
   if (cc) html += '<div class="timer js-consola" data-fin="' + (cc.inicio + cc.min * 60000) + '" data-nino="' + nid + '">--:--</div><div class="row" style="justify-content:center"><button class="btn sec grande" onclick="pararConsola(\'' + nid + '\')">⏸ Parar y guardar el resto</button></div>';
+  else if (consolaBloqueada(nid)) html += '<div class="row ent"><span style="font-size:22px">🔒 <b>' + r.consolaBanco + ' minutos</b> guardados</span><button class="btn gold grande" onclick="ir(\'#/nino/' + nid + '/ruleta\')">🎡 Hacer la tarea del día</button></div><p class="muted peq">Hoy no hay cole: la consola se desbloquea cuando papá o mamá aprueben la tarea de la ruleta.</p>';
   else html += '<div class="row ent"><span style="font-size:22px"><b>' + r.consolaBanco + ' minutos</b> guardados</span>' + (r.consolaBanco ? '<button class="btn acc grande" onclick="empezarConsola(\'' + nid + '\')">▶ Empezar a jugar</button>' : '') + '</div>';
-  html += '<p class="muted peq" style="margin-bottom:0">Hoy has canjeado ' + r.consolaCanjeHoy + ' de ' + tope + ' minutos (máximo ' + (dsem(hoy()) >= 6 ? 'de fin de semana' : 'entre semana') + '). El reloj avisa cuando se acaba.</p></div>';
+  html += '<p class="muted peq" style="margin-bottom:0">Hoy has canjeado ' + r.consolaCanjeHoy + ' de ' + tope + ' minutos (máximo ' + (diaLibre(hoy()) ? 'de día sin cole' : 'entre semana') + '). El reloj avisa cuando se acaba.</p></div>';
   if (e.diaSiguiente && r.hoyGan) html += '<div class="aviso">🌙 Los ' + r.hoyGan + ' XP que has ganado hoy podrás gastarlos mañana.</div>';
   var rs = S.recompensas || {}, ids = Object.keys(rs).filter(function (k) { var x = rs[k]; return x && x.activa !== false && (!x.para || x.para[nid]); }).sort(function (a, b) { return rs[a].coste - rs[b].coste; });
   html += '<h2>🎁 Canjear mis XP <span class="muted peq">(tienes ' + r.disponible + ')</span></h2><div class="grid-auto">' + ids.map(function (k) {
@@ -961,7 +1147,7 @@ function coleMenu(iso) { var c = (comidas().cole || {})[iso]; if (dsem(iso) >= 6
 // lo que se come un día: cole (niños), comida en familia, comida de los padres, primero y cena
 function menuDe(iso) {
   var x = ((comidas().semanas || {})[lunes(iso)] || {})[dsem(iso)] || {}, cole = coleMenu(iso);
-  var modo = x.modo || (dsem(iso) >= 6 ? '' : (((comidas().ajustes || {}).modos || {})[dsem(iso)] || 'tupper'));
+  var modo = x.modo || (dsem(iso) >= 6 || !cole ? '' : (((comidas().ajustes || {}).modos || {})[dsem(iso)] || 'tupper'));
   return {
     cole: cole ? [cole.p1, cole.p2].filter(Boolean).join(' · ') || 'Comedor del cole' : '',
     comida: nombrePlato(x.comida), padres: nombrePlato(x.padres), cong: !!(x.padres && x.padres.cong), modo: modo,
@@ -1015,8 +1201,8 @@ function limpiarCompra() { var u = {}; Object.keys(S.compra || {}).forEach(funct
 V.padres = function (sec) {
   if (!modoPadres()) { setTimeout(function () { if (!MODAL_ABIERTO) pedirPin(render); }, 30); return '<div class="acceso"><div class="logo">👪</div><h1>Modo padres</h1><button class="btn grande" onclick="pedirPin(render)">Escribir el PIN</button></div>'; }
   sec = sec || 'revisar';
-  var secs = [['revisar', '✓ Revisar'], ['tareas', '🧹 Tareas'], ['premios', '🎁 Recompensas'], ['economia', '⚖️ Economía'], ['ninos', '👧 Niños'], ['conexiones', '🔌 Conexiones'], ['historial', '📜 Historial']];
-  var f = { revisar: padresRevisar, tareas: padresTareas, premios: padresPremios, economia: padresEconomia, ninos: padresNinos, conexiones: padresConexiones, historial: padresHistorial }[sec];
+  var secs = [['revisar', '✓ Revisar'], ['ruleta', '🎡 Ruleta'], ['tareas', '🧹 Tareas'], ['premios', '🎁 Recompensas'], ['economia', '⚖️ Economía'], ['ninos', '👧 Niños'], ['conexiones', '🔌 Conexiones'], ['historial', '📜 Historial']];
+  var f = { revisar: padresRevisar, ruleta: padresRuleta, tareas: padresTareas, premios: padresPremios, economia: padresEconomia, ninos: padresNinos, conexiones: padresConexiones, historial: padresHistorial }[sec];
   return '<div class="row ent"><h1>👪 Padres</h1>' + (dispositivoAdulto() ? '' : '<button class="btn sec mini" onclick="PADRES_HASTA=0;ir(\'#/\')">🔒 Salir del modo padres</button>') + '</div>' +
     '<div class="subtabs">' + secs.map(function (s) { return '<button class="' + (s[0] === sec ? 'on' : '') + '" onclick="ir(\'#/padres/' + s[0] + '\')">' + s[1] + '</button>'; }).join('') + '</div>' + (f ? f() : '');
 };
@@ -1203,7 +1389,7 @@ var RENDER_PEND = false, RENDER_DIFERIDO = false, RUTA_PREV = null;
 function escribiendo() { var a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
 function pedirRender() {
   if (RENDER_PEND) return; RENDER_PEND = true;
-  setTimeout(function () { RENDER_PEND = false; if (MODAL_ABIERTO || escribiendo()) { RENDER_DIFERIDO = true; pintarCabecera(); return; } render(); }, 40);
+  setTimeout(function () { RENDER_PEND = false; if (MODAL_ABIERTO || escribiendo() || GIRANDO) { RENDER_DIFERIDO = true; pintarCabecera(); return; } render(); }, 40);
 }
 document.addEventListener('focusout', function () { setTimeout(function () { if (RENDER_DIFERIDO && !MODAL_ABIERTO && !escribiendo()) render(); }, 80); });
 function render() {
