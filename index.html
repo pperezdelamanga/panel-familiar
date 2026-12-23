@@ -545,10 +545,10 @@ function recibirSaber(prog) {
 
 /* ---------------- calendarios de Google (Apps Script, solo lectura) ---------------- */
 var CAL = lsLeer('panel-familiar:cal', { eventos: [] });
-function cargarCalendario(manual) {
+function cargarCalendario(manual, forzar) {
   var c = cfg().calendario || {};
   if (!c.url) { if (manual) toast('Falta la dirección del calendario'); return; }
-  var url = c.url + (c.url.indexOf('?') < 0 ? '?' : '&') + 'token=' + encodeURIComponent(c.token || '') + '&dias=9';
+  var url = c.url + (c.url.indexOf('?') < 0 ? '?' : '&') + 'token=' + encodeURIComponent(c.token || '') + '&dias=9' + (forzar ? '&nocache=1&t=' + Date.now() : '');
   fetch(url).then(function (r) { return r.json(); }).then(function (j) {
     if (j.error) throw new Error(j.error === 'token' ? 'la clave (token) no coincide' : j.error);
     CAL = { eventos: j.eventos || [], calendarios: j.calendarios || [], t: Date.now(), error: (j.errores || []).join(' · ') || undefined };
@@ -1074,7 +1074,7 @@ V.inicio = function () {
   var lista = function (evs, iso, vacio) { return evs.length ? evs.map(function (e) { return htmlEvento(e, iso); }).join('') : '<p class="vacío">' + vacio + '</p>'; };
   var sinCal = '<p class="vacío">Conecta vuestros calendarios en 👪 Padres → Conexiones.</p>';
   return '<div class="g-home"><section>' +
-    '<div class="card"><h3>📅 Hoy<span class="der">' + (CAL.t ? 'act. ' + horaDe(CAL.t) : '') + '</span></h3>' + (c.url ? lista(eventosDe(h), h, 'Nada en el calendario hoy 🙌') : sinCal) +
+    '<div class="card"><h3>📅 Hoy<span class="der">' + (c.url ? '<a href="javascript:cargarCalendario(true,true)" title="Actualizar ahora">↻ ' + (CAL.t ? 'act. ' + horaDe(CAL.t) : 'actualizar') + '</a>' : '') + '</span></h3>' + (c.url ? lista(eventosDe(h), h, 'Nada en el calendario hoy 🙌') : sinCal) +
       (CAL.error ? '<p class="peq" style="color:var(--bad)">⚠ ' + esc(CAL.error) + '</p>' : '') + '</div>' +
     '<div class="card"><h3>🌅 Mañana · <span style="text-transform:capitalize">' + DIAS_LARGO[dsem(m) - 1] + '</span> ' + aFecha(m).getDate() + '</h3>' + (c.url ? lista(eventosDe(m), m, 'Nada en el calendario') : sinCal) + paraManana(m) + '</div>' +
     '</section><section>' + tarjetaMenuHoy(h) + ninosIds().map(tarjetaNino).join('') + tarjetaMeta(ms) + '</section></div>';
@@ -1574,7 +1574,7 @@ window.addEventListener('hashchange', render);
 /* =================== arranque =================== */
 render();
 if (!LOCAL) iniciarFirebase();
-cargarCalendario(); setInterval(cargarCalendario, 15 * 60000);
+cargarCalendario(); setInterval(cargarCalendario, 10 * 60000);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { cargarCalendario(); render(); } });
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () { });
 </script>
