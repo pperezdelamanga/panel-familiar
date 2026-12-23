@@ -244,6 +244,13 @@ img.emoji{height:1em;width:1em;margin:0 .05em 0 .1em;vertical-align:-.12em}
 .dias14{display:flex;flex-wrap:wrap;margin:-3px}
 .dias14 span{margin:3px;padding:6px 8px;border-radius:10px;font-size:13px;font-weight:700;text-align:center;min-width:54px;background:var(--pri-soft)}
 .dias14 span.libre{background:var(--gold-soft)}
+.buenas{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));grid-gap:12px}
+.buena{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px;text-align:center;cursor:pointer;border:3px solid transparent}
+.buena:active{border-color:var(--acc-soft)}
+.buena .ic{font-size:44px;line-height:1.1}
+.buena .nm{font-weight:800;font-size:16.5px;margin:6px 0;min-height:42px}
+.buena.tope{opacity:.5}
+.corazones{font-size:22px;letter-spacing:2px}
 #toasts{position:fixed;left:0;right:0;bottom:24px;z-index:70;text-align:center;pointer-events:none}
 .toast{display:inline-block;background:#1f2937;color:#fff;border-radius:16px;padding:13px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);margin-top:8px;max-width:90%}
 .confeti{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:65;overflow:hidden}
@@ -415,6 +422,7 @@ var FB = null, ESTADO = LOCAL ? 'ok' : 'conectando', ONLINE = !LOCAL, ERROR_FB =
 var MEMO = {};
 if (LOCAL && !S.config) { S = semilla(); lsGuardar(LS, S); }
 if (LOCAL && !S.ruleta) { S.ruleta = ruletaInicial(); lsGuardar(LS, S); }
+if (LOCAL && !S.conducta) { S.conducta = conductaInicial(); lsGuardar(LS, S); }
 
 function guardarLocal() { lsGuardar(LS, S); }
 function ponerEnRuta(obj, ruta, v) {
@@ -464,7 +472,7 @@ function iniciarFirebase() {
           var v = sn.val();
           ESTADO = 'ok';
           if (!v || !v.config) { var s = semilla(); if (v) { for (var k in v) s[k] = v[k]; } S = s; FB.db.ref('hogar').update(limpio(s)).catch(errorGuardar); }
-          else { S = v; if (!v.ruleta) FB.db.ref('hogar/ruleta').set(ruletaInicial()).catch(errorGuardar); }
+          else { S = v; if (!v.ruleta) FB.db.ref('hogar/ruleta').set(ruletaInicial()).catch(errorGuardar); if (!v.conducta) FB.db.ref('hogar/conducta').set(conductaInicial()).catch(errorGuardar); }
           guardarLocal(); pedirRender();
         }, function (err) { console.warn(err); ESTADO = 'sinpermiso'; render(); });
       });
@@ -598,6 +606,7 @@ function resumen(nid) {
     }
     if ((m.tipo === 'tarea' || m.tipo === 'ruleta') && m.estado === 'aprobado') { r.tareasTotal++; r.diasTarea[m.fecha] = 1; }
     if (m.xp > 0 && m.estado === 'pendiente') { r.pendXP += m.xp; r.pendientes++; }
+    if (m.tipo === 'conducta' && m.estado === 'aprobado') { r.buenas = (r.buenas || 0) + 1; if (m.fecha === h) r.buenasHoy = (r.buenasHoy || 0) + 1; }
     if (m.tipo === 'estudio' && m.estado !== 'rechazado' && m.fecha === h) r.estudioXPHoy += m.xp || 0;
     if (m.tipo === 'estudio' && m.estado === 'aprobado') { r.estudioMin += m.minutos || 0; if (m.fecha === h) r.estudioHoy += m.minutos || 0; }
     if (m.xp < 0 && m.estado !== 'rechazado') {
@@ -653,7 +662,9 @@ var INSIGNIAS = [
   ['est300', '📚', 'Cerebro en marcha', '300 minutos de estudio', function (r) { return r.estudioMin >= 300; }],
   ['est1000', '🎓', 'Sabio', '1000 minutos de estudio', function (r) { return r.estudioMin >= 1000; }],
   ['ahorro', '🐷', 'Ahorrador', 'Junta 200 XP sin gastarlos', function (r) { return r.saldo >= 200; }],
-  ['equipo', '🤝', 'Equipo', 'Cumple una misión familiar', function (r) { return r.metas >= 1; }]
+  ['equipo', '🤝', 'Equipo', 'Cumple una misión familiar', function (r) { return r.metas >= 1; }],
+  ['corazon', '💛', 'Gran corazón', '10 buenas acciones', function (r) { return (r.buenas || 0) >= 10; }],
+  ['corazon50', '🌟', 'Buena persona', '50 buenas acciones', function (r) { return (r.buenas || 0) >= 50; }]
 ];
 function comprobarInsignias(nid) {
   var r = resumen(nid), clave = 'panel-familiar:ins:' + nid, vistas = lsLeer(clave, null);
@@ -942,6 +953,83 @@ function guardarRuleta(id) {
   cerrarModal(); toast('Tarea guardada');
 }
 
+/* =================== BUENAS ACCIONES ===================
+   Comportamientos que se reconocen cuando ocurren (no tocan un día concreto).
+     conducta/{id} = {nombre, icono, xp, para, max (veces al día), activa}
+   Los padres las reconocen al momento (aprobadas); los niños pueden apuntarlas y quedan por revisar. */
+function CD(nombre, icono, xp, max) { return { nombre: nombre, icono: icono, xp: xp, para: { dario: true, hugo: true }, max: max || 2, activa: true }; }
+function conductaInicial() {
+  return {
+    'voluntario': CD('Ofrecerme voluntario para algo', '🙋', 10, 2),
+    'ayudar': CD('Ayudar sin que me lo pidan', '🤝', 10, 3),
+    'porfavor': CD('Decir «por favor» y «gracias»', '🙏', 5, 1),
+    'calma': CD('Hablar con calma en una discusión', '🕊️', 15, 2),
+    'espacio': CD('Dar su espacio a alguien que lo necesita', '🌿', 10, 2),
+    'autorregular': CD('Buscar cómo calmarme cuando me enfado', '🧘', 15, 2),
+    'perdon': CD('Pedir perdón y arreglarlo', '💬', 10, 2),
+    'compartir': CD('Compartir sin que me lo pidan', '🎁', 10, 2)
+  };
+}
+function vecesHoy(nid, id) { var h = hoy(); return movs().filter(function (m) { return m.tipo === 'conducta' && m.nino === nid && m.ref === id && m.fecha === h && m.estado !== 'rechazado'; }).length; }
+function conductasDe(nid) { var c = S.conducta || {}; return Object.keys(c).filter(function (id) { return c[id] && c[id].activa !== false && (!c[id].para || c[id].para[nid]); }).sort(function (a, b) { return (c[a].nombre || '').localeCompare(c[b].nombre || ''); }); }
+function ninoBuenas(nid, r, n) {
+  var c = S.conducta || {}, ids = conductasDe(nid), padres = modoPadres(), h = hoy();
+  var hoyM = movs().filter(function (m) { return m.tipo === 'conducta' && m.nino === nid && m.fecha === h && m.estado !== 'rechazado'; }).sort(function (a, b) { return a.ts - b.ts; });
+  var html = '<div class="card"><div class="row ent"><div><h3 style="margin:0">💛 Buenas acciones</h3><div class="muted peq">' + (padres ? 'Toca una para reconocérsela a ' + esc(n.nombre) + ' ahora mismo.' : '¿Has hecho alguna? Tócala y cuéntaselo a papá o mamá.') + '</div></div>' +
+    '<div style="text-align:right"><div class="corazones">' + (hoyM.length ? new Array(Math.min(hoyM.length, 8) + 1).join('💛') : '🤍') + '</div><div class="muted peq">' + hoyM.length + ' hoy · ' + (r.buenas || 0) + ' en total</div></div></div></div>';
+  html += '<div class="buenas">' + ids.map(function (id) {
+    var t = c[id], v = vecesHoy(nid, id), tope = v >= (+t.max || 99);
+    return '<div class="buena ' + (tope ? 'tope' : '') + '" onclick="' + (tope ? 'toast(\'Por hoy ya está: ¡mañana más! 💛\')' : 'buenaAccion(\'' + nid + '\',\'' + id + '\')') + '"><div class="ic">' + esc(t.icono) + '</div><div class="nm">' + esc(t.nombre) +
+      (n.peque ? ' <button class="leer" onclick="event.stopPropagation();hablar(' + esc(JSON.stringify(t.nombre)) + ')">🔊</button>' : '') + '</div><span class="tag acc">+' + t.xp + ' XP</span>' + (v ? ' <span class="tag ok">' + v + '/' + t.max + ' hoy</span>' : '') + '</div>';
+  }).join('') + '</div>';
+  if (hoyM.length) html += '<h2>Hoy</h2><div class="card">' + hoyM.map(function (m) { return '<div class="fila"><span class="ic">' + esc(m.icono) + '</span><span class="tx">' + esc(m.nombre) + '<small>' + horaDe(m.ts) + (m.nota ? ' · «' + esc(m.nota) + '»' : '') + '</small></span><span class="bt">' + etiquetaEstado(m) + '</span></div>'; }).join('') + '</div>';
+  return html;
+}
+// niño: la apunta (queda por revisar) · adulto: la reconoce directamente
+function buenaAccion(nid, id) {
+  var t = (S.conducta || {})[id], n = ninos()[nid]; if (!t) return;
+  var padres = modoPadres();
+  abrirModal('<div style="text-align:center"><div style="font-size:64px">' + esc(t.icono) + '</div><h2>' + esc(t.nombre) + '</h2></div>' +
+    '<label>' + (padres ? '¿Qué ha hecho ' + esc(n.nombre) + '? (opcional, para que lo vea)' : '¿Qué has hecho? (opcional)') + '<input id="baNota" placeholder="' + (padres ? 'Ha ayudado a la abuela a poner la mesa' : 'He ayudado a Hugo con los deberes') + '"></label>' +
+    '<div class="row fin"><button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn acc grande" onclick="guardarBuena(\'' + nid + '\',\'' + id + '\')">' + (padres ? '💛 Reconocer +' + t.xp + ' XP' : '💛 ¡Lo he hecho!') + '</button></div>');
+}
+function guardarBuena(nid, id) {
+  var t = (S.conducta || {})[id], padres = modoPadres(), nota = ($('#baNota') || {}).value || '';
+  if (!t || vecesHoy(nid, id) >= (+t.max || 99)) { cerrarModal(); return; }
+  escribir('mov/' + nuevoId('m'), { nino: nid, tipo: 'conducta', ref: id, nombre: t.nombre, icono: t.icono, xp: +t.xp || 0, nota: nota.trim() || null, fecha: hoy(), ts: Date.now(), estado: padres || eco().autoAprobar ? 'aprobado' : 'pendiente', por: padres ? 'padres' : 'nino' });
+  cerrarModal(); confeti(['💛', '⭐', '✨']); sonido(padres ? 'fiesta' : 'ok');
+  toast(padres ? '💛 ¡+' + t.xp + ' XP para ' + ninos()[nid].nombre + '!' : '💛 ¡Genial! Papá o mamá lo revisan');
+}
+function tarjetaReconocer() {
+  return '<div class="card"><h3>💛 Reconocer una buena acción</h3><div class="g3"><label>Quién<select id="rcN">' + ninosIds().map(function (n) { return '<option value="' + n + '">' + esc(ninos()[n].nombre) + '</option>'; }).join('') + '</select></label>' +
+    '<label style="grid-column:span 2">Qué ha hecho<select id="rcA">' + Object.keys(S.conducta || {}).filter(function (id) { return S.conducta[id].activa !== false; }).map(function (id) { var t = S.conducta[id]; return '<option value="' + id + '">' + esc(t.icono + ' ' + t.nombre + ' (+' + t.xp + ')') + '</option>'; }).join('') + '</select></label></div>' +
+    '<div class="row fin"><button class="btn acc" onclick="buenaAccion($(\'#rcN\').value,$(\'#rcA\').value)">💛 Reconocer</button></div></div>';
+}
+function padresBuenas() {
+  var c = S.conducta || {}, ids = Object.keys(c).sort(function (a, b) { return (c[a].nombre || '').localeCompare(c[b].nombre || ''); });
+  var ult = movs().filter(function (m) { return m.tipo === 'conducta'; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 12);
+  return tarjetaReconocer() +
+    '<div class="card"><div class="row ent"><h3 style="margin:0">Lista de buenas acciones</h3><button class="btn" onclick="editarBuena()">+ Nueva</button></div>' +
+    '<p class="muted peq">Los niños pueden apuntarlas desde su pantalla (quedan por revisar) y vosotros reconocerlas al momento. El máximo diario evita que se conviertan en una carrera de puntos.</p>' +
+    ids.map(function (id) { var t = c[id]; return '<div class="fila" style="' + (t.activa === false ? 'opacity:.5' : '') + '"><span class="ic">' + esc(t.icono) + '</span><span class="tx"><b>' + esc(t.nombre) + '</b><small>máx. ' + t.max + ' al día · ' +
+      Object.keys(t.para || {}).filter(function (n) { return t.para[n] && ninos()[n]; }).map(function (n) { return ninos()[n].nombre; }).join(' y ') + '</small></span><span class="bt"><span class="tag acc">+' + t.xp + ' XP</span><button class="btn sec mini" onclick="editarBuena(\'' + id + '\')">Editar</button></span></div>'; }).join('') + '</div>' +
+    (ult.length ? '<div class="card"><h3>Últimas</h3>' + ult.map(function (m) { var n = ninos()[m.nino] || {}; return '<div class="fila"><span class="ic">' + esc(m.icono) + '</span><span class="tx"><b>' + esc(n.nombre || m.nino) + '</b> · ' + esc(m.nombre) + '<small>' + fechaBonita(m.fecha, true) + ' ' + horaDe(m.ts) + (m.nota ? ' · «' + esc(m.nota) + '»' : '') + (m.por === 'nino' ? ' · la apuntó él' : '') + '</small></span><span class="bt">' + etiquetaEstado(m) + '</span></div>'; }).join('') + '</div>' : '');
+}
+function editarBuena(id) {
+  var t = id ? (S.conducta || {})[id] : CD('', '💛', 10, 2);
+  abrirModal('<h2>' + (id ? 'Editar' : 'Nueva') + ' buena acción</h2><label>Nombre<input id="bnN" value="' + esc(t.nombre) + '" placeholder="Ej.: Consolar a alguien que está triste"></label>' +
+    '<div class="g3"><label>Icono (emoji)<input id="bnI" value="' + esc(t.icono) + '"></label><label>XP<input id="bnX" type="number" min="0" value="' + (+t.xp || 0) + '"></label><label>Máximo al día<input id="bnM" type="number" min="1" value="' + (+t.max || 2) + '"></label></div>' +
+    '<label>Para</label><div class="row">' + ninosIds().map(function (n) { return '<label class="chk"><input type="checkbox" class="bnP" value="' + n + '"' + (!t.para || t.para[n] ? ' checked' : '') + '> ' + esc(ninos()[n].nombre) + '</label>'; }).join('') +
+    '<label class="chk"><input type="checkbox" id="bnA"' + (t.activa !== false ? ' checked' : '') + '> Activa</label></div>' +
+    '<div class="row fin">' + (id ? '<button class="btn bad" style="margin-right:auto" onclick="confirmar(\'¿Borrar esta buena acción? Los XP ya ganados se conservan.\',function(){escribir(\'conducta/' + id + '\',null)})">Borrar</button>' : '') + '<button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarEdicionBuena(\'' + (id || '') + '\')">Guardar</button></div>');
+}
+function guardarEdicionBuena(id) {
+  var nombre = $('#bnN').value.trim(); if (!nombre) return toast('Ponle un nombre');
+  var para = {}; $$('.bnP').forEach(function (c) { if (c.checked) para[c.value] = true; }); if (!Object.keys(para).length) return toast('Elige para quién es');
+  escribir('conducta/' + (id || idDeTexto(nombre).slice(0, 24) + '-' + Date.now().toString(36).slice(-3)), { nombre: nombre, icono: $('#bnI').value.trim() || '💛', xp: Math.max(0, Math.round(num($('#bnX').value, 10))), max: Math.max(1, Math.round(num($('#bnM').value, 2))), para: para, activa: $('#bnA').checked });
+  cerrarModal(); toast('Guardada');
+}
+
 /* =================== PANTALLAS =================== */
 var V = {};
 
@@ -1029,8 +1117,8 @@ V.nino = function (nid, tab) {
   var n = ninos()[nid]; if (!n) return noEncontrado();
   var libre = diaLibre(hoy()) && opcionesRuleta(nid, hoy()).length > 0;
   tab = tab || (libre && !ruletaAprobada(nid, hoy()) ? 'ruleta' : 'tareas'); var r = resumen(nid), nv = r.nivel;
-  var tabs = (libre ? [['ruleta', '🎡 Ruleta']] : []).concat([['tareas', '✅ Tareas'], ['estudio', '📚 Estudio'], ['tienda', '🎁 Tienda'], ['logros', '🏅 Logros']]);
-  var cuerpo = ({ ruleta: ninoRuleta, tareas: ninoTareas, estudio: ninoEstudio, tienda: ninoTienda, logros: ninoLogros }[tab] || ninoTareas)(nid, r, n);
+  var tabs = (libre ? [['ruleta', '🎡 Ruleta']] : []).concat([['tareas', '✅ Tareas'], ['buenas', '💛 Buenas acciones'], ['estudio', '📚 Estudio'], ['tienda', '🎁 Tienda'], ['logros', '🏅 Logros']]);
+  var cuerpo = ({ ruleta: ninoRuleta, buenas: ninoBuenas, tareas: ninoTareas, estudio: ninoEstudio, tienda: ninoTienda, logros: ninoLogros }[tab] || ninoTareas)(nid, r, n);
   return '<div class="card"><div class="cabeza"><div class="av">' + avatar(n) + '</div><div class="datos"><h1 style="margin:0">' + esc(n.nombre) + '</h1>' +
     '<div class="nivel">' + nv.icono + ' ' + nv.nombre + (nv.siguiente ? ' <span class="muted peq">· ' + (nv.hasta - r.ganado) + ' XP para ' + nv.siguiente + '</span>' : '') + '</div>' +
     '<div class="bar" style="margin-top:8px;max-width:420px"><i style="width:' + nv.pct + '%"></i></div></div>' +
@@ -1201,8 +1289,8 @@ function limpiarCompra() { var u = {}; Object.keys(S.compra || {}).forEach(funct
 V.padres = function (sec) {
   if (!modoPadres()) { setTimeout(function () { if (!MODAL_ABIERTO) pedirPin(render); }, 30); return '<div class="acceso"><div class="logo">👪</div><h1>Modo padres</h1><button class="btn grande" onclick="pedirPin(render)">Escribir el PIN</button></div>'; }
   sec = sec || 'revisar';
-  var secs = [['revisar', '✓ Revisar'], ['ruleta', '🎡 Ruleta'], ['tareas', '🧹 Tareas'], ['premios', '🎁 Recompensas'], ['economia', '⚖️ Economía'], ['ninos', '👧 Niños'], ['conexiones', '🔌 Conexiones'], ['historial', '📜 Historial']];
-  var f = { revisar: padresRevisar, ruleta: padresRuleta, tareas: padresTareas, premios: padresPremios, economia: padresEconomia, ninos: padresNinos, conexiones: padresConexiones, historial: padresHistorial }[sec];
+  var secs = [['revisar', '✓ Revisar'], ['ruleta', '🎡 Ruleta'], ['buenas', '💛 Buenas acciones'], ['tareas', '🧹 Tareas'], ['premios', '🎁 Recompensas'], ['economia', '⚖️ Economía'], ['ninos', '👧 Niños'], ['conexiones', '🔌 Conexiones'], ['historial', '📜 Historial']];
+  var f = { revisar: padresRevisar, ruleta: padresRuleta, buenas: padresBuenas, tareas: padresTareas, premios: padresPremios, economia: padresEconomia, ninos: padresNinos, conexiones: padresConexiones, historial: padresHistorial }[sec];
   return '<div class="row ent"><h1>👪 Padres</h1>' + (dispositivoAdulto() ? '' : '<button class="btn sec mini" onclick="PADRES_HASTA=0;ir(\'#/\')">🔒 Salir del modo padres</button>') + '</div>' +
     '<div class="subtabs">' + secs.map(function (s) { return '<button class="' + (s[0] === sec ? 'on' : '') + '" onclick="ir(\'#/padres/' + s[0] + '\')">' + s[1] + '</button>'; }).join('') + '</div>' + (f ? f() : '');
 };
@@ -1212,12 +1300,13 @@ function padresRevisar() {
   var html = '<div class="card"><div class="row ent"><h3 style="margin:0">Tareas y estudio por revisar (' + pend.length + ')</h3>' + (pend.length ? '<button class="btn ok" onclick="aprobarTodo()">✓ Aprobar todo</button>' : '') + '</div>';
   html += pend.length ? pend.map(function (m) {
     var n = ninos()[m.nino] || {};
-    return '<div class="fila"><span class="ic">' + esc(m.icono) + '</span><span class="tx"><b>' + avatar(n, 'fotito') + ' ' + esc(n.nombre || m.nino) + '</b> · ' + esc(m.nombre) + '<small>' + fechaBonita(m.fecha, true) + ' · ' + horaDe(m.ts) + ' · +' + m.xp + ' XP</small></span><span class="bt"><button class="btn ok mini" onclick="aprobar(\'' + m.id + '\',true)">✓ Aprobar</button><button class="btn sec mini" onclick="aprobar(\'' + m.id + '\',false)">✗ No</button></span></div>';
+    return '<div class="fila"><span class="ic">' + esc(m.icono) + '</span><span class="tx"><b>' + avatar(n, 'fotito') + ' ' + esc(n.nombre || m.nino) + '</b> · ' + esc(m.nombre) + '<small>' + fechaBonita(m.fecha, true) + ' · ' + horaDe(m.ts) + ' · +' + m.xp + ' XP' + (m.nota ? ' · «' + esc(m.nota) + '»' : '') + '</small></span><span class="bt"><button class="btn ok mini" onclick="aprobar(\'' + m.id + '\',true)">✓ Aprobar</button><button class="btn sec mini" onclick="aprobar(\'' + m.id + '\',false)">✗ No</button></span></div>';
   }).join('') : '<p class="vacío">Nada pendiente 👌</p>';
   html += '</div><div class="card"><h3>🗓️ Planes canjeados por disfrutar</h3>' + (planes.length ? planes.map(function (m) {
     var n = ninos()[m.nino] || {};
     return '<div class="fila"><span class="ic">' + esc(m.icono) + '</span><span class="tx"><b>' + esc(n.nombre || m.nino) + '</b> · ' + esc(m.nombre) + '<small>canjeado el ' + fechaBonita(m.fecha, true) + ' por ' + (-m.xp) + ' XP</small></span><span class="bt"><button class="btn ok mini" onclick="planHecho(\'' + m.id + '\',true)">✓ Disfrutado</button><button class="btn sec mini" onclick="planHecho(\'' + m.id + '\',false)">↺ Devolver XP</button></span></div>';
   }).join('') : '<p class="vacío">Ninguno.</p>') + '</div>';
+  html += tarjetaReconocer();
   html += '<div class="card"><h3>🎁 Bono o ajuste</h3><p class="muted peq" style="margin-top:0">Para premiar algo que no está en la lista («ha ayudado sin que se lo pidieran») o quitar XP (número negativo).</p><div class="g3"><label>Para<select id="bNino">' +
     ninosIds().map(function (n) { return '<option value="' + n + '">' + esc(ninos()[n].nombre) + '</option>'; }).join('') + '</select></label><label>XP<input id="bXp" type="number" value="10"></label><label>Motivo<input id="bMotivo" placeholder="Ha ayudado sin que se lo pidiéramos"></label></div><div class="row fin"><button class="btn" onclick="darBono()">Dar</button></div></div>';
   html += '<div class="card"><h3>Resumen</h3>' + ninosIds().map(function (nid) { var r = resumen(nid), n = ninos()[nid]; return '<div class="fila"><span class="ic">' + avatar(n, 'fotito') + '</span><span class="tx"><b>' + esc(n.nombre) + '</b><small>saldo ' + r.saldo + ' XP (para gastar ' + r.disponible + ') · ganado ' + r.ganado + ' · gastado ' + r.gastado + ' · consola en el banco ' + r.consolaBanco + ' min · estudio total ' + r.estudioMin + ' min</small></span></div>'; }).join('') + '</div>';
