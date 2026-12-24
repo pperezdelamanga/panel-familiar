@@ -651,14 +651,15 @@ function resumen(nid) {
   r.nivel = nivelDe(r.ganado);
   MEMO['r' + nid] = r; return r;
 }
-function indiceTareas() {
-  if (MEMO.idxT) return MEMO.idxT;
-  var lun = lunes(hoy()), idx = {};
-  movs().forEach(function (m) { if (m.tipo === 'tarea' && m.estado !== 'rechazado' && m.fecha >= lun) { var k = m.nino + '|' + m.ref; (idx[k] = idx[k] || []).push(m); } });
-  MEMO.idxT = idx; return idx;
+function indiceTareas(f) {
+  var lun = lunes(f || hoy()), fin = sumarDias(lun, 6), clave = 'idxT' + lun;
+  if (MEMO[clave]) return MEMO[clave];
+  var idx = {};
+  movs().forEach(function (m) { if (m.tipo === 'tarea' && m.estado !== 'rechazado' && m.fecha >= lun && m.fecha <= fin) { var k = m.nino + '|' + m.ref; (idx[k] = idx[k] || []).push(m); } });
+  MEMO[clave] = idx; return idx;
 }
-function tareasHoy(nid) {
-  var h = hoy(), ds = dsem(h), idx = indiceTareas(), lista = [], ts = S.tareas || {};
+function tareasHoy(nid, dia) {
+  var h = dia || hoy(), ds = dsem(h), idx = indiceTareas(h), lista = [], ts = S.tareas || {};
   Object.keys(ts).forEach(function (id) {
     var t = ts[id]; if (!t || t.activa === false || !(t.para && t.para[nid])) return;
     var sem = t.frec === 'semanal'; if (!sem && !incluye(t.dias, ds)) return;
@@ -696,12 +697,14 @@ function comprobarInsignias(nid) {
 }
 
 /* ---------------- acciones de los niños ---------------- */
-function marcarTarea(nid, tid) {
+var DIAS_ATRAS = 3; // cuántos días hacia atrás se pueden marcar tareas
+function marcarTarea(nid, tid, dia) {
   var t = (S.tareas || {})[tid]; if (!t) return;
-  var auto = eco().autoAprobar;
-  escribir('mov/' + nuevoId('m'), { nino: nid, tipo: 'tarea', ref: tid, nombre: t.nombre, icono: t.icono || '✅', xp: +t.xp || 0, fecha: hoy(), ts: Date.now(), estado: auto ? 'aprobado' : 'pendiente' });
+  var f = dia && dia < hoy() && dia >= sumarDias(hoy(), -DIAS_ATRAS) ? dia : hoy();
+  var auto = eco().autoAprobar || modoPadres(); // si lo marca un adulto, queda aprobada
+  escribir('mov/' + nuevoId('m'), { nino: nid, tipo: 'tarea', ref: tid, nombre: t.nombre, icono: t.icono || '✅', xp: +t.xp || 0, fecha: f, ts: Date.now(), estado: auto ? 'aprobado' : 'pendiente', tarde: f !== hoy() ? true : null });
   sonido('ok'); confeti(['⭐', '✨', '💫']);
-  toast(auto ? '⭐ ¡+' + t.xp + ' XP!' : '⏳ ¡Bien! Ahora papá o mamá lo revisan');
+  toast((f !== hoy() ? '📅 Apuntada en el ' + fechaBonita(f, true) + ' · ' : '') + (auto ? '⭐ ¡+' + t.xp + ' XP!' : '⏳ ¡Bien! Ahora papá o mamá lo revisan'));
 }
 function deshacer(mid) { var m = (S.mov || {})[mid]; if (m && m.estado === 'pendiente') escribir('mov/' + mid, null); }
 function empezarEstudio(nid, tipo) {
@@ -1148,12 +1151,12 @@ function tarjetaMeta(ms) {
     (ms.cobrada ? '<p style="margin-bottom:0">🎉 <b>¡Cumplida esta semana!</b></p>' : ms.tot >= ms.meta ? '<div class="row fin"><button class="btn acc grande" onclick="cobrarMeta()">🎉 ¡Cobrar el premio!</button></div>' : '') + '</div>';
 }
 
-V.nino = function (nid, tab) {
+V.nino = function (nid, tab, dia) {
   var n = ninos()[nid]; if (!n) return noEncontrado();
   var libre = diaLibre(hoy()) && opcionesRuleta(nid, hoy()).length > 0;
   tab = tab || (libre && !ruletaAprobada(nid, hoy()) ? 'ruleta' : 'tareas'); var r = resumen(nid), nv = r.nivel;
   var tabs = (libre ? [['ruleta', '🎡 Ruleta']] : []).concat([['tareas', '✅ Tareas'], ['buenas', '💛 Buenas acciones'], ['estudio', '📚 Estudio'], ['tienda', '🎁 Tienda'], ['logros', '🏅 Logros']]);
-  var cuerpo = ({ ruleta: ninoRuleta, buenas: ninoBuenas, tareas: ninoTareas, estudio: ninoEstudio, tienda: ninoTienda, logros: ninoLogros }[tab] || ninoTareas)(nid, r, n);
+  var cuerpo = ({ ruleta: ninoRuleta, buenas: ninoBuenas, tareas: ninoTareas, estudio: ninoEstudio, tienda: ninoTienda, logros: ninoLogros }[tab] || ninoTareas)(nid, r, n, dia);
   return '<div class="card"><div class="cabeza"><div class="av">' + avatar(n) + '</div><div class="datos"><h1 style="margin:0">' + esc(n.nombre) + '</h1>' +
     '<div class="nivel">' + nv.icono + ' ' + nv.nombre + (nv.siguiente ? ' <span class="muted peq">· ' + (nv.hasta - r.ganado) + ' XP para ' + nv.siguiente + '</span>' : '') + '</div>' +
     '<div class="bar" style="margin-top:8px;max-width:420px"><i style="width:' + nv.pct + '%"></i></div></div>' +
@@ -1161,11 +1164,18 @@ V.nino = function (nid, tab) {
     '<div class="subtabs">' + tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" onclick="ir(\'#/nino/' + nid + '/' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
     '<button onclick="ir(\'#/\')" style="margin-left:auto">🏠 Inicio</button></div>' + cuerpo;
 };
-function ninoTareas(nid, r, n) {
-  var lista = tareasHoy(nid), padres = modoPadres(), html = '';
-  if (!lista.length) return '<div class="card">Hoy no tienes tareas. ¡Disfruta! 🎈</div>';
+function ninoTareas(nid, r, n, dia) {
+  var h = hoy(), d = dia && dia < h && dia >= sumarDias(h, -DIAS_ATRAS) ? dia : h, esHoy = d === h;
+  var lista = tareasHoy(nid, d), padres = modoPadres(), html = '';
+  var nombreDia = esHoy ? 'Hoy' : d === sumarDias(h, -1) ? 'Ayer' : DIAS_LARGO[dsem(d) - 1].charAt(0).toUpperCase() + DIAS_LARGO[dsem(d) - 1].slice(1) + ' ' + aFecha(d).getDate();
+  var nav = '<div class="semnav" style="display:flex;align-items:center;margin-bottom:12px">' +
+    '<button class="btn sec" ' + (d > sumarDias(h, -DIAS_ATRAS) ? 'onclick="ir(\'#/nino/' + nid + '/tareas/' + sumarDias(d, -1) + '\')"' : 'disabled') + '>‹ Día anterior</button>' +
+    '<b style="flex:1;text-align:center;font-size:19px">' + nombreDia + (esHoy ? '' : ' · ' + fechaBonita(d, true)) + '</b>' +
+    '<button class="btn sec" ' + (esHoy ? 'disabled' : 'onclick="ir(\'#/nino/' + nid + '/tareas' + (sumarDias(d, 1) === h ? '' : '/' + sumarDias(d, 1)) + '\')"') + '>Día siguiente ›</button></div>' +
+    (esHoy ? '' : '<div class="aviso">📅 Estás marcando tareas de <b>' + nombreDia.toLowerCase() + '</b>. ' + (padres ? 'Como estás en modo padres, quedan aprobadas.' : 'Papá o mamá tendrán que revisarlas.') + '</div>');
+  if (!lista.length) return nav + '<div class="card">' + (esHoy ? 'Hoy no tienes tareas. ¡Disfruta! 🎈' : 'Ese día no había tareas.') + '</div>';
   var diarias = lista.filter(function (x) { return x.momento !== 'semana'; }), hechas = diarias.filter(function (x) { return x.mov; }).length;
-  html += '<div class="card"><div class="row ent"><b style="font-size:19px">Hoy llevas ' + hechas + ' de ' + diarias.length + ' ' + (hechas === diarias.length && diarias.length ? '🎉' : '💪') + '</b>' +
+  html += nav + '<div class="card"><div class="row ent"><b style="font-size:19px">' + (esHoy ? 'Hoy llevas ' : nombreDia + ' hiciste ') + hechas + ' de ' + diarias.length + ' ' + (hechas === diarias.length && diarias.length ? '🎉' : '💪') + '</b>' +
     (r.pendientes ? '<span class="tag gold">⏳ ' + r.pendientes + ' esperando revisión (+' + r.pendXP + ' XP)</span>' : '') + '</div>' +
     '<div class="bar" style="margin-top:10px"><i style="width:' + Math.round(hechas / Math.max(1, diarias.length) * 100) + '%"></i></div>' +
     (padres && r.pendientes ? '<div class="row fin"><button class="btn ok" onclick="aprobarTodo(\'' + nid + '\')">✓ Aprobar todo</button></div>' : '') + '</div>';
@@ -1174,7 +1184,7 @@ function ninoTareas(nid, r, n) {
     html += '<div class="momento">' + MOMENTOS[mo][0] + ' ' + MOMENTOS[mo][1] + '</div>';
     g.forEach(function (x) {
       var m = x.mov, cl = !m ? '' : m.estado === 'aprobado' ? 'hecha' : 'pend', acc;
-      if (!m) acc = '<button class="btn acc grande" onclick="marcarTarea(\'' + nid + '\',\'' + x.id + '\')">¡Hecho!</button>';
+      if (!m) acc = '<button class="btn acc grande" onclick="marcarTarea(\'' + nid + '\',\'' + x.id + '\',\'' + d + '\')">' + (esHoy ? '¡Hecho!' : 'Lo hizo') + '</button>';
       else if (m.estado === 'pendiente') acc = (padres ? '<button class="btn ok mini" onclick="aprobar(\'' + m.id + '\',true)">✓</button> <button class="btn sec mini" onclick="aprobar(\'' + m.id + '\',false)">✗</button>' :
         '<span class="tag gold">⏳ Esperando</span><br><button class="btn sec mini" style="margin-top:6px" onclick="deshacer(\'' + m.id + '\')">Deshacer</button>');
       else acc = '<span class="tag ok" style="font-size:16px">⭐ +' + m.xp + ' XP</span>';
@@ -1539,7 +1549,7 @@ function render() {
   MEMO = {}; RENDER_DIFERIDO = false;
   var r = ruta(), clave = r.join('/'), y = window.pageYOffset, html, nid = r[0] === 'nino' ? r[1] : null;
   if (ESTADO !== 'ok' && !(ESTADO === 'conectando' && S.config)) html = V.acceso();
-  else { var f = { '': V.inicio, nino: V.nino, semana: V.semana, menu: V.menu, compra: V.compra, padres: V.padres }[r[0]]; html = f ? f(r[1], r[2]) : noEncontrado(); }
+  else { var f = { '': V.inicio, nino: V.nino, semana: V.semana, menu: V.menu, compra: V.compra, padres: V.padres }[r[0]]; html = f ? f(r[1], r[2], r[3]) : noEncontrado(); }
   document.body.className = nid && ninos()[nid] && ninos()[nid].peque ? 'peque' : '';
   var tema = temaActual() !== 'salvia' ? 'tema-' + temaActual() : '';
   if (document.documentElement.className !== tema) { document.documentElement.className = tema; var mt = document.querySelector('meta[name=theme-color]'), t = TEMAS.filter(function (x) { return x[0] === temaActual(); })[0]; if (mt && t) mt.setAttribute('content', t[2]); }
